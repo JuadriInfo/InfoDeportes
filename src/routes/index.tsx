@@ -5,6 +5,7 @@ import {
   ARTICLES,
   SOURCES,
   timeAgo,
+  imageForArticle,
   type Category,
 } from "@/lib/mock-news";
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
