@@ -207,20 +207,20 @@ function InfoFiltro() {
               </span>
             </Chip>
           )}
-          {activeCategories.map((c) => (
+          {activeTopics.map((t) => (
             <Chip
-              key={c}
-              active={activeFilter === c}
-              onClick={() => setActiveFilter(c)}
+              key={t}
+              active={activeFilter === `topic:${t}`}
+              onClick={() => setActiveFilter(`topic:${t}`)}
             >
-              {c}
+              {t}
             </Chip>
           ))}
           {activeSources.map((s) => (
             <Chip
               key={s.id}
-              active={activeFilter === s.id}
-              onClick={() => setActiveFilter(s.id)}
+              active={activeFilter === `src:${s.id}`}
+              onClick={() => setActiveFilter(`src:${s.id}`)}
               subtle
             >
               {s.name}
