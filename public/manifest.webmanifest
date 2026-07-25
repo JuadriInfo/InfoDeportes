@@ -1,0 +1,14 @@
+{
+  "name": "InfoFiltro",
+  "short_name": "InfoFiltro",
+  "description": "Tu agregador de noticias personalizado, sin ruido.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    { "src": "/favicon.ico", "sizes": "64x64", "type": "image/x-icon" }
+  ]
+}
