@@ -125,27 +125,32 @@ function InfoFiltro() {
       if (activeFilter === "local-region") {
         const src = SOURCES.find((s) => s.id === a.sourceId);
         if (!src || src.region !== userRegion) return false;
+      } else if (activeFilter.startsWith("topic:")) {
+        const topic = activeFilter.slice(6) as Topic;
+        if (a.topic !== topic) return false;
+      } else if (activeFilter.startsWith("src:")) {
+        if (a.sourceId !== activeFilter.slice(4)) return false;
       } else if (activeFilter !== "all") {
+        // legacy: filtro por categoría (por si acaso)
         const src = SOURCES.find((s) => s.id === a.sourceId);
-        if (!src) return false;
-        const isCat = CATEGORIES.includes(activeFilter as Category);
-        if (isCat && src.category !== activeFilter) return false;
-        if (!isCat && src.id !== activeFilter) return false;
+        if (!src || src.category !== activeFilter) return false;
       }
       if (q) {
         const src = SOURCES.find((s) => s.id === a.sourceId);
-        const hay = `${a.title} ${a.summary} ${src?.name ?? ""}`.toLowerCase();
+        const hay = `${a.title} ${a.summary} ${src?.name ?? ""} ${a.topic}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     }).sort((a, b) => b.publishedAt - a.publishedAt);
   }, [selected, activeFilter, query, userRegion]);
 
-  const activeCategories = useMemo(() => {
-    const set = new Set<Category>();
-    activeSources.forEach((s) => set.add(s.category));
-    return CATEGORIES.filter((c) => set.has(c));
-  }, [activeSources]);
+  const activeTopics = useMemo(() => {
+    const set = new Set<Topic>();
+    ARTICLES.forEach((a) => {
+      if (selected.has(a.sourceId)) set.add(a.topic);
+    });
+    return TOPICS.filter((t) => set.has(t));
+  }, [selected]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
