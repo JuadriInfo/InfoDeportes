@@ -2,6 +2,7 @@ export interface Weather {
   temp: number;
   code: number;
   city: string;
+  region?: string;
 }
 
 const WMO: Record<number, { label: string; icon: string }> = {
@@ -56,9 +57,11 @@ export async function fetchWeather(): Promise<Weather | null> {
     geo?.results?.[0]?.name ||
     geo?.results?.[0]?.admin1 ||
     "Tu ubicación";
+  const region: string | undefined = geo?.results?.[0]?.admin1;
   return {
     temp: Math.round(w.current.temperature_2m),
     code: w.current.weather_code,
     city,
+    region,
   };
 }
