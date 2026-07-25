@@ -40,6 +40,7 @@ const STORAGE_KEY = "infofiltro.sources.v1";
 const CATEGORIES: Category[] = [
   "Agencias",
   "Nacional",
+  "Local",
   "Deportes",
   "Internacional",
 ];
@@ -88,11 +89,40 @@ function InfoFiltro() {
     [selected],
   );
 
+  const userRegion = weather?.region;
+  const localRegionSources = useMemo(
+    () =>
+      userRegion
+        ? SOURCES.filter(
+            (s) => s.category === "Local" && s.region === userRegion,
+          )
+        : [],
+    [userRegion],
+  );
+  const hasLocalMatch = localRegionSources.length > 0;
+
+  // Sugerencia automática: la primera vez que detectamos región, pre-seleccionamos
+  // las cabeceras locales de esa comunidad si el usuario aún no tiene ninguna local.
+  useEffect(() => {
+    if (!ready || !hasLocalMatch) return;
+    const hasAnyLocal = SOURCES.some(
+      (s) => s.category === "Local" && selected.has(s.id),
+    );
+    if (hasAnyLocal) return;
+    const next = new Set(selected);
+    localRegionSources.forEach((s) => next.add(s.id));
+    setSelected(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, hasLocalMatch, userRegion]);
+
   const visibleArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ARTICLES.filter((a) => {
       if (!selected.has(a.sourceId)) return false;
-      if (activeFilter !== "all") {
+      if (activeFilter === "local-region") {
+        const src = SOURCES.find((s) => s.id === a.sourceId);
+        if (!src || src.region !== userRegion) return false;
+      } else if (activeFilter !== "all") {
         const src = SOURCES.find((s) => s.id === a.sourceId);
         if (!src) return false;
         const isCat = CATEGORIES.includes(activeFilter as Category);
@@ -106,7 +136,7 @@ function InfoFiltro() {
       }
       return true;
     }).sort((a, b) => b.publishedAt - a.publishedAt);
-  }, [selected, activeFilter, query]);
+  }, [selected, activeFilter, query, userRegion]);
 
   const activeCategories = useMemo(() => {
     const set = new Set<Category>();
