@@ -188,6 +188,17 @@ function InfoFiltro() {
           >
             Todo
           </Chip>
+          {hasLocalMatch && (
+            <Chip
+              active={activeFilter === "local-region"}
+              onClick={() => setActiveFilter("local-region")}
+            >
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3 w-3" />
+                {userRegion}
+              </span>
+            </Chip>
+          )}
           {activeCategories.map((c) => (
             <Chip
               key={c}
