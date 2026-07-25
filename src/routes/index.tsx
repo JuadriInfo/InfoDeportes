@@ -4,9 +4,11 @@ import { Search, Settings2, ExternalLink, MapPin, X, Check } from "lucide-react"
 import {
   ARTICLES,
   SOURCES,
+  TOPICS,
   timeAgo,
   imageForArticle,
   type Category,
+  type Topic,
 } from "@/lib/mock-news";
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
 import { Input } from "@/components/ui/input";
