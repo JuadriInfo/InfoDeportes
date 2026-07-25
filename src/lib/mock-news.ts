@@ -71,6 +71,101 @@ export interface Article {
   summary: string;
   publishedAt: number; // ms timestamp
   url: string;
+  /** URL de imagen destacada (Unsplash). Opcional: hay fallback elegante. */
+  image?: string;
+}
+
+/** Fotos Unsplash curadas por temática. IDs estables servidos vía images.unsplash.com. */
+const IMG = (id: string) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=70`;
+
+const IMAGE_POOL: Record<string, string[]> = {
+  economia: [
+    IMG("1611974789855-9c2a0a7236a3"),
+    IMG("1590283603385-17ffb3a7f29f"),
+    IMG("1600880292203-757bb62b4baf"),
+  ],
+  politica: [
+    IMG("1529107386315-e1a2ed48a620"),
+    IMG("1555848962-6e79363ec58f"),
+    IMG("1541872703-74c5e44368f9"),
+  ],
+  agencias: [
+    IMG("1495020689067-958852a7765e"),
+    IMG("1504711434969-e33886168f5c"),
+    IMG("1585282263861-f55e341878f8"),
+  ],
+  sevilla: [
+    IMG("1558102822-da570eb113ea"),
+    IMG("1591792833871-6f00b93b0d9b"),
+  ],
+  granada: [IMG("1591792833871-6f00b93b0d9b")],
+  malaga: [IMG("1562184552-997c461abbe6")],
+  madrid: [
+    IMG("1543783207-ec64e4d95325"),
+    IMG("1539037116277-4db20889f2d4"),
+  ],
+  bilbao: [IMG("1568454537842-d933259bb258")],
+  galicia: [IMG("1596484552834-6a58f850e0a5")],
+  aragon: [IMG("1594736797933-d0d3085cf46c")],
+  valencia: [IMG("1599661046289-e31897846e41")],
+  barcelona: [IMG("1583422409516-2895a77efded")],
+  asturias: [IMG("1591792833871-6f00b93b0d9b")],
+  baleares: [IMG("1552340347-27a3b7c62057")],
+  canarias: [IMG("1512100356356-de1b84283e18")],
+  murcia: [IMG("1571244823024-7c1d0d3f80cf")],
+  paisvasco: [IMG("1568454537842-d933259bb258")],
+  clima: [
+    IMG("1523867904774-2e73a3ba1d3b"),
+    IMG("1527482797697-8795b05a13fe"),
+    IMG("1561484930-998b6a7b22e8"),
+  ],
+  deportes: [
+    IMG("1521412644187-c49fa049e84d"),
+    IMG("1543326727-cf6c39e8f84c"),
+    IMG("1461896836934-ffe607ba8211"),
+    IMG("1508098682722-e99c43a406b2"),
+  ],
+  internacional: [
+    IMG("1526304640581-d334cdbbf45e"),
+    IMG("1451187580459-43490279c0fa"),
+    IMG("1526470303634-2c391721a835"),
+    IMG("1519389950473-47ba0277781c"),
+  ],
+};
+
+/** Mapa por ID de artículo → tema para fotos coherentes con la noticia. */
+const ARTICLE_TOPIC: Record<string, string> = {
+  "1": "economia", "2": "politica", "3": "politica",
+  "4": "politica", "5": "economia", "6": "agencias",
+  "7": "internacional", "8": "clima", "9": "politica",
+  "10": "politica", "11": "clima",
+  L1: "sevilla", L2: "sevilla", L3: "sevilla",
+  L4: "granada", L5: "malaga",
+  L6: "madrid", L7: "madrid", L8: "madrid",
+  L9: "bilbao", L10: "paisvasco",
+  L11: "galicia", L12: "galicia",
+  L13: "aragon",
+  L14: "valencia", L15: "valencia",
+  L16: "barcelona",
+  L17: "paisvasco",
+  L18: "asturias",
+  L19: "baleares",
+  L20: "canarias",
+  L21: "murcia",
+  "13": "deportes", "14": "deportes", "15": "deportes", "16": "deportes",
+  "17": "internacional", "18": "internacional", "19": "internacional",
+  "20": "internacional", "21": "deportes",
+  "22": "economia", "23": "agencias", "24": "deportes",
+};
+
+export function imageForArticle(a: Article): string {
+  if (a.image) return a.image;
+  const topic = ARTICLE_TOPIC[a.id] ?? "agencias";
+  const pool = IMAGE_POOL[topic] ?? IMAGE_POOL.agencias;
+  let h = 0;
+  for (let i = 0; i < a.id.length; i++) h = (h * 31 + a.id.charCodeAt(i)) >>> 0;
+  return pool[h % pool.length];
 }
 
 const now = Date.now();

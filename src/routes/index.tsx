@@ -5,6 +5,7 @@ import {
   ARTICLES,
   SOURCES,
   timeAgo,
+  imageForArticle,
   type Category,
 } from "@/lib/mock-news";
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
@@ -241,31 +242,45 @@ function InfoFiltro() {
               return (
                 <li
                   key={a.id}
-                  className="group rounded-2xl border border-border bg-card p-4 transition-colors hover:border-accent-brand/40"
+                  className="group overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-accent-brand/40"
                 >
-                  <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide">
-                    <span className="rounded-md bg-accent-brand/15 px-2 py-0.5 text-accent-brand">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-gradient-to-br from-accent-brand/25 via-accent-brand/10 to-muted">
+                    <img
+                      src={imageForArticle(a)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).style.display = "none";
+                      }}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-card/80 via-card/0 to-card/0" />
+                    <span className="absolute left-3 top-3 rounded-md bg-background/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-brand backdrop-blur">
                       {src.name}
                     </span>
-                    <span className="text-muted-foreground">
-                      {timeAgo(a.publishedAt)}
-                    </span>
                   </div>
-                  <h2 className="text-base font-semibold leading-snug text-foreground">
-                    {a.title}
-                  </h2>
-                  <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                    {a.summary}
-                  </p>
-                  <a
-                    href={a.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent-brand hover:underline"
-                  >
-                    Leer completa
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  <div className="p-4">
+                    <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {timeAgo(a.publishedAt)} · {src.category}
+                    </div>
+                    <h2 className="text-base font-semibold leading-snug text-foreground">
+                      {a.title}
+                    </h2>
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                      {a.summary}
+                    </p>
+                    <a
+                      href={a.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent-brand hover:underline"
+                    >
+                      Leer completa
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </li>
               );
             })}
