@@ -1,6 +1,7 @@
 export type Category =
   | "Agencias"
   | "Nacional"
+  | "Local"
   | "Deportes"
   | "Internacional";
 
@@ -9,6 +10,10 @@ export interface Source {
   name: string;
   category: Category;
   url: string;
+  /** Comunidad autónoma para fuentes locales (coincide con admin1 del reverse geocoding). */
+  region?: string;
+  /** Ciudad principal cubierta por la fuente local. */
+  city?: string;
 }
 
 export const SOURCES: Source[] = [
@@ -24,7 +29,28 @@ export const SOURCES: Source[] = [
   { id: "publico", name: "Público", category: "Nacional", url: "https://www.publico.es" },
   { id: "infolibre", name: "InfoLibre", category: "Nacional", url: "https://www.infolibre.es" },
   { id: "lavanguardia", name: "La Vanguardia", category: "Nacional", url: "https://www.lavanguardia.com" },
-  { id: "elcorreo", name: "El Correo", category: "Nacional", url: "https://www.elcorreo.com" },
+
+  // Prensa autonómica y local
+  { id: "correoand", name: "El Correo de Andalucía", category: "Local", url: "https://elcorreoweb.es", region: "Andalucía", city: "Sevilla" },
+  { id: "diariosev", name: "Diario de Sevilla", category: "Local", url: "https://www.diariodesevilla.es", region: "Andalucía", city: "Sevilla" },
+  { id: "ideal", name: "Ideal (Granada)", category: "Local", url: "https://www.ideal.es", region: "Andalucía", city: "Granada" },
+  { id: "sur", name: "Diario Sur (Málaga)", category: "Local", url: "https://www.diariosur.es", region: "Andalucía", city: "Málaga" },
+  { id: "20minutosmad", name: "20minutos Madrid", category: "Local", url: "https://www.20minutos.es/madrid", region: "Comunidad de Madrid", city: "Madrid" },
+  { id: "madridiario", name: "Madridiario", category: "Local", url: "https://www.madridiario.es", region: "Comunidad de Madrid", city: "Madrid" },
+  { id: "somosmalasana", name: "Somos Malasaña", category: "Local", url: "https://www.somosmalasana.eldiario.es", region: "Comunidad de Madrid", city: "Madrid" },
+  { id: "elcorreo", name: "El Correo (País Vasco)", category: "Local", url: "https://www.elcorreo.com", region: "País Vasco", city: "Bilbao" },
+  { id: "deia", name: "Deia", category: "Local", url: "https://www.deia.eus", region: "País Vasco", city: "Bilbao" },
+  { id: "lavozgalicia", name: "La Voz de Galicia", category: "Local", url: "https://www.lavozdegalicia.es", region: "Galicia", city: "A Coruña" },
+  { id: "faro", name: "Faro de Vigo", category: "Local", url: "https://www.farodevigo.es", region: "Galicia", city: "Vigo" },
+  { id: "heraldo", name: "Heraldo de Aragón", category: "Local", url: "https://www.heraldo.es", region: "Aragón", city: "Zaragoza" },
+  { id: "levante", name: "Levante-EMV", category: "Local", url: "https://www.levante-emv.com", region: "Comunidad Valenciana", city: "Valencia" },
+  { id: "lasprovincias", name: "Las Provincias", category: "Local", url: "https://www.lasprovincias.es", region: "Comunidad Valenciana", city: "Valencia" },
+  { id: "elperiodico", name: "El Periódico de Catalunya", category: "Local", url: "https://www.elperiodico.com", region: "Cataluña", city: "Barcelona" },
+  { id: "diariovasco", name: "El Diario Vasco", category: "Local", url: "https://www.diariovasco.com", region: "País Vasco", city: "San Sebastián" },
+  { id: "lanuevaespana", name: "La Nueva España", category: "Local", url: "https://www.lne.es", region: "Principado de Asturias", city: "Oviedo" },
+  { id: "diariomallorca", name: "Diario de Mallorca", category: "Local", url: "https://www.diariodemallorca.es", region: "Islas Baleares", city: "Palma" },
+  { id: "canarias7", name: "Canarias7", category: "Local", url: "https://www.canarias7.es", region: "Canarias", city: "Las Palmas" },
+  { id: "laopinionmurcia", name: "La Opinión de Murcia", category: "Local", url: "https://www.laopiniondemurcia.es", region: "Región de Murcia", city: "Murcia" },
 
   { id: "as", name: "Diario AS", category: "Deportes", url: "https://as.com" },
   { id: "marca", name: "Marca", category: "Deportes", url: "https://www.marca.com" },
@@ -63,7 +89,29 @@ export const ARTICLES: Article[] = [
   { id: "9", sourceId: "publico", title: "Sindicatos convocan huelga en la sanidad pública madrileña para el 12 de noviembre", summary: "Denuncian la falta de personal y exigen recuperar las plantillas anteriores a los recortes de la pandemia.", publishedAt: min(95), url: "https://www.publico.es" },
   { id: "10", sourceId: "infolibre", title: "Una jueza abre diligencias por el contrato de mascarillas adjudicado sin concurso en 2020", summary: "La investigación se centra en el sobrecoste y en la relación previa entre el intermediario y la administración.", publishedAt: min(140), url: "https://www.infolibre.es" },
   { id: "11", sourceId: "lavanguardia", title: "Cataluña presenta un plan hídrico de emergencia ante la sequía persistente en el Ter-Llobregat", summary: "Incluye restricciones al riego agrícola y nuevas plantas desaladoras móviles en la costa central.", publishedAt: min(60), url: "https://www.lavanguardia.com" },
-  { id: "12", sourceId: "elcorreo", title: "El Athletic estrena su nuevo centro de entrenamiento en Lezama con inversión récord", summary: "Las instalaciones incluyen laboratorio biomecánico y residencia para la cantera femenina y masculina.", publishedAt: min(180), url: "https://www.elcorreo.com" },
+
+  // Local / autonómica
+  { id: "L1", sourceId: "correoand", title: "El Ayuntamiento de Sevilla aprueba peatonalizar tres calles del casco histórico antes de la Feria", summary: "El plan afecta a un tramo de la calle Feria y a dos vías anexas, con inversión de 2,3 millones para mobiliario y pavimento.", publishedAt: min(14), url: "https://elcorreoweb.es" },
+  { id: "L2", sourceId: "diariosev", title: "Sevilla registra la noche más cálida de octubre desde 1975 con mínimas de 24 grados", summary: "La AEMET vincula el episodio a un río atmosférico procedente del norte de África que persistirá 48 horas.", publishedAt: min(30), url: "https://www.diariodesevilla.es" },
+  { id: "L3", sourceId: "correoand", title: "Éxito del programa de vivienda joven en Sevilla: 4.200 solicitudes en dos semanas", summary: "La Junta amplía el plazo tras colapsarse la sede electrónica el primer día de convocatoria.", publishedAt: min(120), url: "https://elcorreoweb.es" },
+  { id: "L4", sourceId: "ideal", title: "La Alhambra bate récord de visitas en octubre con 380.000 accesos únicos", summary: "El Patronato estudia ampliar las visitas nocturnas guiadas para descongestionar las mañanas.", publishedAt: min(160), url: "https://www.ideal.es" },
+  { id: "L5", sourceId: "sur", title: "El metro de Málaga alcanza los 8 millones de viajeros y estudia una nueva línea al hospital", summary: "El proyecto se sometería a información pública en el primer trimestre del próximo año.", publishedAt: min(200), url: "https://www.diariosur.es" },
+  { id: "L6", sourceId: "20minutosmad", title: "Madrid activa el protocolo por alta contaminación y limita la M-30 a residentes", summary: "La medida se extenderá hasta que se registren dos jornadas consecutivas por debajo del umbral de NO2.", publishedAt: min(22), url: "https://www.20minutos.es/madrid" },
+  { id: "L7", sourceId: "madridiario", title: "El Ayuntamiento de Madrid destinará 45 millones a renovar el alumbrado LED de 90 barrios", summary: "La actuación prevé reducir el consumo eléctrico municipal en un 38% durante los próximos cuatro años.", publishedAt: min(65), url: "https://www.madridiario.es" },
+  { id: "L8", sourceId: "somosmalasana", title: "Vecinos de Malasaña recogen 6.000 firmas contra la apertura de un nuevo hotel en Corredera Baja", summary: "La plataforma pide una moratoria hotelera similar a la aprobada en Chueca y Lavapiés.", publishedAt: min(110), url: "https://www.somosmalasana.eldiario.es" },
+  { id: "L9", sourceId: "elcorreo", title: "Bilbao pone en marcha el nuevo tranvía a Rekalde tras dos años de obras", summary: "La línea añade 3,7 kilómetros y cinco paradas, conectando el sur de la villa con la Ría en 12 minutos.", publishedAt: min(48), url: "https://www.elcorreo.com" },
+  { id: "L10", sourceId: "deia", title: "La UPV lidera un proyecto europeo para reciclar palas eólicas marinas", summary: "El consorcio recibirá 18 millones del programa Horizonte Europa para desarrollar el prototipo industrial.", publishedAt: min(155), url: "https://www.deia.eus" },
+  { id: "L11", sourceId: "lavozgalicia", title: "Un temporal atlántico deja rachas de 130 km/h en la costa de A Coruña", summary: "Meteogalicia mantiene el aviso naranja y cancela decenas de conexiones marítimas con las Rías Baixas.", publishedAt: min(20), url: "https://www.lavozdegalicia.es" },
+  { id: "L12", sourceId: "faro", title: "El puerto de Vigo cierra el mejor octubre de su historia en tráfico de contenedores", summary: "La Autoridad Portuaria atribuye el crecimiento al desvío de rutas por el mar Rojo.", publishedAt: min(175), url: "https://www.farodevigo.es" },
+  { id: "L13", sourceId: "heraldo", title: "Zaragoza estrena el primer carril bici solar de España en la avenida de Cataluña", summary: "La superficie fotovoltaica generará energía para 40 farolas y varios puntos de recarga de bicis eléctricas.", publishedAt: min(85), url: "https://www.heraldo.es" },
+  { id: "L14", sourceId: "levante", title: "La Comunitat Valenciana aprueba un plan de reconstrucción de 3.200 millones para zonas de la DANA", summary: "El decreto incluye ayudas directas para autónomos, comercios y explotaciones agrarias afectadas.", publishedAt: min(38), url: "https://www.levante-emv.com" },
+  { id: "L15", sourceId: "lasprovincias", title: "Valencia limitará los pisos turísticos en Ciutat Vella a partir de enero", summary: "El pleno aprueba una ordenanza que exige licencia específica y establece un cupo por manzana.", publishedAt: min(125), url: "https://www.lasprovincias.es" },
+  { id: "L16", sourceId: "elperiodico", title: "Barcelona destina 90 millones a rehabilitar 200 bloques de vivienda pública en Nou Barris", summary: "La actuación se ejecutará por fases hasta 2028 y priorizará envolventes térmicas y ascensores.", publishedAt: min(58), url: "https://www.elperiodico.com" },
+  { id: "L17", sourceId: "diariovasco", title: "San Sebastián estrena su nuevo Kursaal digital durante el Festival de Jazz", summary: "La renovación incorpora pantallas 8K y un sistema de sonido inmersivo de 96 canales.", publishedAt: min(210), url: "https://www.diariovasco.com" },
+  { id: "L18", sourceId: "lanuevaespana", title: "Asturias aprueba la reapertura del pozo minero de Sotón como museo tecnológico", summary: "El proyecto recibirá fondos europeos para conservar la memoria industrial de la cuenca del Nalón.", publishedAt: min(230), url: "https://www.lne.es" },
+  { id: "L19", sourceId: "diariomallorca", title: "Palma cierra el trimestre turístico con récord de pernoctaciones pese al descenso alemán", summary: "El sector destaca el auge del turismo nacional y del mercado escandinavo durante septiembre y octubre.", publishedAt: min(190), url: "https://www.diariodemallorca.es" },
+  { id: "L20", sourceId: "canarias7", title: "Gran Canaria activa el plan especial por calima con visibilidad reducida en el aeropuerto", summary: "AENA cancela seis vuelos y desvía otros tres a Tenerife Sur mientras persiste el episodio sahariano.", publishedAt: min(72), url: "https://www.canarias7.es" },
+  { id: "L21", sourceId: "laopinionmurcia", title: "Murcia estrena la primera comisaría inteligente de España con IA para atestados", summary: "El sistema permite reducir el tiempo medio de tramitación de denuncias en un 40%.", publishedAt: min(240), url: "https://www.laopiniondemurcia.es" },
 
   { id: "13", sourceId: "as", title: "Bellingham vuelve a los entrenamientos y apunta al clásico del Bernabéu", summary: "El técnico recupera al inglés tras tres semanas de baja y planea rotaciones en el centro del campo.", publishedAt: min(22), url: "https://as.com" },
   { id: "14", sourceId: "marca", title: "Alcaraz remonta en Shanghái y se coloca a un paso del número uno del ranking ATP", summary: "El murciano firmó una final épica de tres horas y confirma su gran estado antes de las Finales ATP.", publishedAt: min(40), url: "https://www.marca.com" },
