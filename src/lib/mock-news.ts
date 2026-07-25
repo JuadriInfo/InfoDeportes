@@ -5,14 +5,33 @@ export type Category =
   | "Deportes"
   | "Internacional";
 
+export type Topic =
+  | "Política"
+  | "Economía"
+  | "Sociedad"
+  | "Cultura"
+  | "Deportes"
+  | "Internacional"
+  | "Sucesos"
+  | "Tecnología";
+
+export const TOPICS: Topic[] = [
+  "Política",
+  "Economía",
+  "Sociedad",
+  "Cultura",
+  "Deportes",
+  "Internacional",
+  "Sucesos",
+  "Tecnología",
+];
+
 export interface Source {
   id: string;
   name: string;
   category: Category;
   url: string;
-  /** Comunidad autónoma para fuentes locales (coincide con admin1 del reverse geocoding). */
   region?: string;
-  /** Ciudad principal cubierta por la fuente local. */
   city?: string;
 }
 
@@ -30,7 +49,6 @@ export const SOURCES: Source[] = [
   { id: "infolibre", name: "InfoLibre", category: "Nacional", url: "https://www.infolibre.es" },
   { id: "lavanguardia", name: "La Vanguardia", category: "Nacional", url: "https://www.lavanguardia.com" },
 
-  // Prensa autonómica y local
   { id: "correoand", name: "El Correo de Andalucía", category: "Local", url: "https://elcorreoweb.es", region: "Andalucía", city: "Sevilla" },
   { id: "diariosev", name: "Diario de Sevilla", category: "Local", url: "https://www.diariodesevilla.es", region: "Andalucía", city: "Sevilla" },
   { id: "ideal", name: "Ideal (Granada)", category: "Local", url: "https://www.ideal.es", region: "Andalucía", city: "Granada" },
@@ -67,161 +85,233 @@ export const SOURCES: Source[] = [
 export interface Article {
   id: string;
   sourceId: string;
+  topic: Topic;
   title: string;
   summary: string;
-  publishedAt: number; // ms timestamp
+  publishedAt: number;
   url: string;
-  /** URL de imagen destacada (Unsplash). Opcional: hay fallback elegante. */
   image?: string;
 }
 
-/** Fotos Unsplash curadas por temática. IDs estables servidos vía images.unsplash.com. */
 const IMG = (id: string) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=70`;
 
-const IMAGE_POOL: Record<string, string[]> = {
-  economia: [
-    IMG("1611974789855-9c2a0a7236a3"),
-    IMG("1590283603385-17ffb3a7f29f"),
-    IMG("1600880292203-757bb62b4baf"),
-  ],
-  politica: [
+const IMAGE_POOL: Record<Topic, string[]> = {
+  "Política": [
     IMG("1529107386315-e1a2ed48a620"),
     IMG("1555848962-6e79363ec58f"),
     IMG("1541872703-74c5e44368f9"),
+    IMG("1575517111478-7f6afd0973db"),
   ],
-  agencias: [
-    IMG("1495020689067-958852a7765e"),
-    IMG("1504711434969-e33886168f5c"),
-    IMG("1585282263861-f55e341878f8"),
+  "Economía": [
+    IMG("1611974789855-9c2a0a7236a3"),
+    IMG("1590283603385-17ffb3a7f29f"),
+    IMG("1600880292203-757bb62b4baf"),
+    IMG("1554224155-6726b3ff858f"),
   ],
-  sevilla: [
-    IMG("1558102822-da570eb113ea"),
-    IMG("1591792833871-6f00b93b0d9b"),
+  "Sociedad": [
+    IMG("1523240795612-9a054b0db644"),
+    IMG("1494526585095-c41746248156"),
+    IMG("1517457373958-b7bdd4587205"),
   ],
-  granada: [IMG("1591792833871-6f00b93b0d9b")],
-  malaga: [IMG("1562184552-997c461abbe6")],
-  madrid: [
-    IMG("1543783207-ec64e4d95325"),
-    IMG("1539037116277-4db20889f2d4"),
+  "Cultura": [
+    IMG("1499750310107-5fef28a66643"),
+    IMG("1470229722913-7c0e2dbbafd3"),
+    IMG("1513127070-15c8ea6f6def"),
+    IMG("1465847899084-d164df4dedc6"),
   ],
-  bilbao: [IMG("1568454537842-d933259bb258")],
-  galicia: [IMG("1596484552834-6a58f850e0a5")],
-  aragon: [IMG("1594736797933-d0d3085cf46c")],
-  valencia: [IMG("1599661046289-e31897846e41")],
-  barcelona: [IMG("1583422409516-2895a77efded")],
-  asturias: [IMG("1591792833871-6f00b93b0d9b")],
-  baleares: [IMG("1552340347-27a3b7c62057")],
-  canarias: [IMG("1512100356356-de1b84283e18")],
-  murcia: [IMG("1571244823024-7c1d0d3f80cf")],
-  paisvasco: [IMG("1568454537842-d933259bb258")],
-  clima: [
-    IMG("1523867904774-2e73a3ba1d3b"),
-    IMG("1527482797697-8795b05a13fe"),
-    IMG("1561484930-998b6a7b22e8"),
-  ],
-  deportes: [
+  "Deportes": [
     IMG("1521412644187-c49fa049e84d"),
     IMG("1543326727-cf6c39e8f84c"),
     IMG("1461896836934-ffe607ba8211"),
     IMG("1508098682722-e99c43a406b2"),
+    IMG("1517649763962-0c623066013b"),
   ],
-  internacional: [
+  "Internacional": [
     IMG("1526304640581-d334cdbbf45e"),
     IMG("1451187580459-43490279c0fa"),
     IMG("1526470303634-2c391721a835"),
     IMG("1519389950473-47ba0277781c"),
   ],
-};
-
-/** Mapa por ID de artículo → tema para fotos coherentes con la noticia. */
-const ARTICLE_TOPIC: Record<string, string> = {
-  "1": "economia", "2": "politica", "3": "politica",
-  "4": "politica", "5": "economia", "6": "agencias",
-  "7": "internacional", "8": "clima", "9": "politica",
-  "10": "politica", "11": "clima",
-  L1: "sevilla", L2: "sevilla", L3: "sevilla",
-  L4: "granada", L5: "malaga",
-  L6: "madrid", L7: "madrid", L8: "madrid",
-  L9: "bilbao", L10: "paisvasco",
-  L11: "galicia", L12: "galicia",
-  L13: "aragon",
-  L14: "valencia", L15: "valencia",
-  L16: "barcelona",
-  L17: "paisvasco",
-  L18: "asturias",
-  L19: "baleares",
-  L20: "canarias",
-  L21: "murcia",
-  "13": "deportes", "14": "deportes", "15": "deportes", "16": "deportes",
-  "17": "internacional", "18": "internacional", "19": "internacional",
-  "20": "internacional", "21": "deportes",
-  "22": "economia", "23": "agencias", "24": "deportes",
+  "Sucesos": [
+    IMG("1495020689067-958852a7765e"),
+    IMG("1504711434969-e33886168f5c"),
+    IMG("1585282263861-f55e341878f8"),
+  ],
+  "Tecnología": [
+    IMG("1518770660439-4636190af475"),
+    IMG("1526374965328-7f61d4dc18c5"),
+    IMG("1517430816045-df4b7de11d1d"),
+  ],
 };
 
 export function imageForArticle(a: Article): string {
   if (a.image) return a.image;
-  const topic = ARTICLE_TOPIC[a.id] ?? "agencias";
-  const pool = IMAGE_POOL[topic] ?? IMAGE_POOL.agencias;
+  const pool = IMAGE_POOL[a.topic] ?? IMAGE_POOL["Sociedad"];
   let h = 0;
   for (let i = 0; i < a.id.length; i++) h = (h * 31 + a.id.charCodeAt(i)) >>> 0;
   return pool[h % pool.length];
 }
 
-const now = Date.now();
-const min = (m: number) => now - m * 60_000;
+// ---------- Plantillas por tema ----------
+type Tpl = { title: string; summary: string };
+const T: Record<Topic, Tpl[]> = {
+  "Política": [
+    { title: "El Congreso aprueba la reforma de la ley de vivienda con enmiendas de última hora", summary: "El texto sale adelante con el apoyo de los grupos de investidura tras una jornada maratoniana de negociaciones." },
+    { title: "Moncloa acelera la negociación de los presupuestos ante la presión de sus socios", summary: "El Gobierno busca cerrar antes de fin de mes un acuerdo que garantice la estabilidad hasta 2027." },
+    { title: "El PP registra una batería de recursos ante el Constitucional por la ley de amnistía", summary: "Los populares consideran que la norma vulnera el principio de igualdad y solicitan medidas cautelares." },
+    { title: "Sumar exige un giro social a los presupuestos y amenaza con no apoyar el techo de gasto", summary: "La formación pide reforzar sanidad, dependencia y ayudas al alquiler para dar su respaldo definitivo." },
+    { title: "Los barones autonómicos reclaman un nuevo modelo de financiación antes del verano", summary: "Las comunidades gobernadas por diferentes partidos coinciden en exigir un reparto más equitativo." },
+    { title: "La oposición fuerza una comisión de investigación sobre los contratos de la pandemia", summary: "El pleno aprueba abrir el expediente pese al rechazo del Gobierno y de sus habituales aliados." },
+  ],
+  "Economía": [
+    { title: "El BCE mantiene los tipos y advierte sobre la inflación subyacente en la eurozona", summary: "La institución opta por la cautela ante la desaceleración del consumo y la presión de precios en servicios." },
+    { title: "La AIReF rebaja al 1,7% la previsión de crecimiento para 2026 por el frenazo industrial", summary: "El organismo alerta de que el gasto público mantendrá el déficit por encima del objetivo pactado." },
+    { title: "El paro baja en 38.700 personas y la afiliación marca récord histórico en octubre", summary: "El sector servicios impulsa la creación de empleo, aunque la temporalidad sigue en aumento." },
+    { title: "El Ibex 35 cierra en máximos anuales impulsado por la banca y las energéticas", summary: "El selectivo español supera los 12.000 puntos por primera vez desde 2015 tras las cuentas trimestrales." },
+    { title: "Hacienda ingresa un 9% más gracias a la subida del IRPF a las rentas más altas", summary: "El impacto de la reforma fiscal se refleja ya en la recaudación acumulada de los tres primeros trimestres." },
+    { title: "Bruselas aprueba un paquete de 12.000 millones para la transición energética del sur", summary: "El plan financiará redes eléctricas, hidrógeno verde y sistemas de almacenamiento de renovables." },
+  ],
+  "Sociedad": [
+    { title: "Sindicatos convocan huelga en la sanidad pública para exigir refuerzo de plantillas", summary: "Los profesionales denuncian saturación en urgencias y listas de espera en máximos históricos." },
+    { title: "Aumentan un 12% las matriculaciones en FP, con récord de plazas en sanidad e informática", summary: "Educación destaca el interés creciente por los ciclos duales, aunque la oferta sigue sin cubrir la demanda." },
+    { title: "Los pediatras alertan del uso masivo de pantallas entre menores de tres años", summary: "El informe recomienda restringir el móvil hasta los seis años y reforzar la lectura compartida." },
+    { title: "La tasa de emancipación juvenil cae al mínimo histórico por el precio del alquiler", summary: "Solo el 15% de los menores de 30 años vive de forma independiente, según el último informe del Observatorio." },
+    { title: "El voluntariado se dispara tras las últimas emergencias climáticas en el litoral", summary: "Las ONG registran un 40% más de altas y piden más coordinación con las administraciones." },
+  ],
+  "Cultura": [
+    { title: "El Museo del Prado bate su récord anual de visitantes gracias a la exposición sobre Sorolla", summary: "La pinacoteca supera los 3,4 millones de entradas y prolonga el horario los fines de semana." },
+    { title: "Almodóvar prepara su primer largometraje íntegramente en inglés con Cate Blanchett", summary: "El rodaje comenzará en primavera entre Madrid, Nueva York y Lisboa, según la productora." },
+    { title: "El Festival de San Sebastián premia a una directora española por primera vez en una década", summary: "La Concha de Oro recae en un drama rural rodado íntegramente en la comarca del Bierzo." },
+    { title: "Rosalía anuncia gira mundial con parada en cuatro ciudades españolas la próxima primavera", summary: "La artista catalana presentará su nuevo álbum con una puesta en escena inspirada en el flamenco." },
+    { title: "La Feria del Libro amplía su recinto y suma más de 400 firmas de autores", summary: "La organización estima superar el millón de visitantes durante los diecisiete días de la cita." },
+  ],
+  "Deportes": [
+    { title: "Bellingham vuelve a los entrenamientos y apunta al clásico del Bernabéu", summary: "El técnico recupera al inglés tras tres semanas de baja y planea rotaciones en el centro del campo." },
+    { title: "Alcaraz remonta en Shanghái y se coloca a un paso del número uno del ranking ATP", summary: "El murciano firmó una final épica de tres horas y confirma su gran estado antes de las Finales ATP." },
+    { title: "El Barça cierra la renovación de Pedri hasta 2030 con una cláusula de mil millones", summary: "El club blindará al canario, considerado eje del proyecto deportivo por Deco y Flick." },
+    { title: "Lamine Yamal, elegido mejor jugador joven del mes por segunda vez consecutiva", summary: "El extremo azulgrana suma cinco goles y cuatro asistencias en las últimas seis jornadas ligueras." },
+    { title: "Fernando Alonso renueva con Aston Martin hasta 2027 en busca de su tercer mundial", summary: "El asturiano confía en el nuevo motor Honda para volver a pelear por victorias la próxima temporada." },
+    { title: "La Selección femenina asegura el liderato de grupo tras golear en Wembley", summary: "Las de Montse Tomé firman una goleada histórica y jugarán la Final Four como cabezas de serie." },
+    { title: "El Atlético cae en el descuento y se aleja de la lucha por la Liga", summary: "Simeone lamenta la falta de puntería en un partido dominado durante la primera parte." },
+    { title: "Nadal confirma que jugará una última exhibición benéfica en Manacor antes de retirarse", summary: "El manacorí reunirá a leyendas del circuito en un torneo destinado a su fundación." },
+  ],
+  "Internacional": [
+    { title: "México aprueba una reforma judicial histórica que elegirá jueces por voto popular", summary: "La medida divide al país y genera preocupación entre inversores extranjeros." },
+    { title: "Corea del Norte prueba un nuevo misil hipersónico frente a las maniobras de EE.UU. y Seúl", summary: "Pyongyang asegura que la prueba refuerza su capacidad de disuasión ante una escalada regional." },
+    { title: "Sudán entra en su segundo año de guerra con 10 millones de desplazados internos", summary: "Las agencias humanitarias advierten del mayor colapso alimentario del continente en dos décadas." },
+    { title: "El frente de Kursk se estabiliza tras semanas de avances rusos en el noreste ucraniano", summary: "Los mapas OSINT muestran una línea defensiva ucraniana reforzada con brigadas de la reserva." },
+    { title: "La UE cierra un acuerdo migratorio con Túnez pese a las críticas de las ONG", summary: "El pacto contempla ayudas por 900 millones a cambio de reforzar los controles fronterizos." },
+    { title: "Bruselas activa un mecanismo para reducir la dependencia energética del gas argelino", summary: "La Comisión Europea prevé diversificar el suministro con nuevos contratos en Noruega y Catar." },
+  ],
+  "Sucesos": [
+    { title: "La Guardia Civil desmantela una red que estafó 8 millones con criptomonedas falsas", summary: "Los investigadores detienen a 14 personas en cinco provincias tras un año de seguimiento." },
+    { title: "Los incendios forestales arrasan 1.200 hectáreas y obligan a desalojar dos municipios", summary: "Los servicios de emergencia trabajan con 30 medios aéreos mientras la ola de calor complica la extinción." },
+    { title: "Un temporal atlántico deja rachas de 130 km/h y cortes de tráfico en varias autonomías", summary: "Protección Civil mantiene el aviso naranja en cinco comunidades y suspende conexiones marítimas." },
+    { title: "Un juez abre diligencias por el contrato de mascarillas adjudicado sin concurso en 2020", summary: "La investigación se centra en el sobrecoste y en la relación previa entre intermediario y administración." },
+    { title: "Detenidas ocho personas en una operación contra la ciberestafa del CEO en la banca online", summary: "Los arrestados operaban desde varios pisos francos y habrían defraudado más de 3 millones de euros." },
+  ],
+  "Tecnología": [
+    { title: "OpenAI presenta un nuevo modelo multimodal capaz de razonar sobre vídeo en tiempo real", summary: "La empresa afirma haber reducido a la mitad los errores de comprensión respecto a la versión anterior." },
+    { title: "España aprueba la primera ley europea para regular los agentes de IA autónomos", summary: "El texto obliga a auditorías independientes y a un registro público de sistemas de alto riesgo." },
+    { title: "Apple confirma la fabricación en la UE de una nueva generación de chips de bajo consumo", summary: "La compañía diversifica su cadena de suministro con una planta piloto en Alemania." },
+    { title: "Wall Street cierra en máximos históricos impulsada por las tecnológicas y la IA", summary: "El Nasdaq sube un 1,4% tras los resultados trimestrales que superaron las previsiones." },
+    { title: "Un fallo global de un proveedor de nube deja fuera de servicio a decenas de webs bancarias", summary: "La incidencia se prolongó cerca de cuatro horas y afectó también a servicios de mensajería." },
+  ],
+};
 
-export const ARTICLES: Article[] = [
-  { id: "1", sourceId: "reuters", title: "El BCE mantiene los tipos y advierte sobre la inflación subyacente en la eurozona", summary: "La institución monetaria opta por la cautela ante la desaceleración del consumo y la persistente presión de precios en servicios.", publishedAt: min(12), url: "https://www.reuters.com" },
-  { id: "2", sourceId: "efe", title: "Bruselas aprueba un nuevo paquete de ayudas para la transición energética en el sur de Europa", summary: "El plan movilizará 12.000 millones destinados a redes eléctricas, hidrógeno verde y almacenamiento de renovables.", publishedAt: min(28), url: "https://www.efe.com" },
-  { id: "3", sourceId: "europapress", title: "El Congreso convalida el decreto anticrisis con el apoyo ajustado de los socios de investidura", summary: "La votación reabre el debate sobre la estabilidad parlamentaria a las puertas del debate de presupuestos.", publishedAt: min(45), url: "https://www.europapress.es" },
-
-  { id: "4", sourceId: "elpais", title: "Sánchez y Feijóo se citan en Moncloa para intentar desbloquear la renovación del CGPJ", summary: "Ambos líderes acuden con posiciones alejadas, aunque admiten margen para un acuerdo técnico antes de fin de mes.", publishedAt: min(18), url: "https://elpais.com" },
-  { id: "5", sourceId: "elmundo", title: "La AIReF rebaja al 1,7% la previsión de crecimiento para 2026 por el frenazo industrial", summary: "El organismo alerta de que el gasto público mantendrá el déficit por encima del objetivo pactado con Bruselas.", publishedAt: min(35), url: "https://www.elmundo.es" },
-  { id: "6", sourceId: "abc", title: "La Guardia Civil desmantela una red que estafó 8 millones con criptomonedas falsas", summary: "Los investigadores detienen a 14 personas en cinco provincias tras un año de seguimiento digital y bancario.", publishedAt: min(52), url: "https://www.abc.es" },
-  { id: "7", sourceId: "larazon", title: "Defensa acelera la compra de drones tras la reunión de ministros de la OTAN en Bruselas", summary: "España se suma a la iniciativa europea para reforzar la vigilancia del flanco este ante nuevas incursiones.", publishedAt: min(70), url: "https://www.larazon.es" },
-  { id: "8", sourceId: "eldiario", title: "Los incendios forestales en Madrid arrasan 1.200 hectáreas y obligan a desalojar dos municipios", summary: "Los servicios de emergencia trabajan con 30 medios aéreos mientras la ola de calor complica la extinción.", publishedAt: min(8), url: "https://www.eldiario.es" },
-  { id: "9", sourceId: "publico", title: "Sindicatos convocan huelga en la sanidad pública madrileña para el 12 de noviembre", summary: "Denuncian la falta de personal y exigen recuperar las plantillas anteriores a los recortes de la pandemia.", publishedAt: min(95), url: "https://www.publico.es" },
-  { id: "10", sourceId: "infolibre", title: "Una jueza abre diligencias por el contrato de mascarillas adjudicado sin concurso en 2020", summary: "La investigación se centra en el sobrecoste y en la relación previa entre el intermediario y la administración.", publishedAt: min(140), url: "https://www.infolibre.es" },
-  { id: "11", sourceId: "lavanguardia", title: "Cataluña presenta un plan hídrico de emergencia ante la sequía persistente en el Ter-Llobregat", summary: "Incluye restricciones al riego agrícola y nuevas plantas desaladoras móviles en la costa central.", publishedAt: min(60), url: "https://www.lavanguardia.com" },
-
-  // Local / autonómica
-  { id: "L1", sourceId: "correoand", title: "El Ayuntamiento de Sevilla aprueba peatonalizar tres calles del casco histórico antes de la Feria", summary: "El plan afecta a un tramo de la calle Feria y a dos vías anexas, con inversión de 2,3 millones para mobiliario y pavimento.", publishedAt: min(14), url: "https://elcorreoweb.es" },
-  { id: "L2", sourceId: "diariosev", title: "Sevilla registra la noche más cálida de octubre desde 1975 con mínimas de 24 grados", summary: "La AEMET vincula el episodio a un río atmosférico procedente del norte de África que persistirá 48 horas.", publishedAt: min(30), url: "https://www.diariodesevilla.es" },
-  { id: "L3", sourceId: "correoand", title: "Éxito del programa de vivienda joven en Sevilla: 4.200 solicitudes en dos semanas", summary: "La Junta amplía el plazo tras colapsarse la sede electrónica el primer día de convocatoria.", publishedAt: min(120), url: "https://elcorreoweb.es" },
-  { id: "L4", sourceId: "ideal", title: "La Alhambra bate récord de visitas en octubre con 380.000 accesos únicos", summary: "El Patronato estudia ampliar las visitas nocturnas guiadas para descongestionar las mañanas.", publishedAt: min(160), url: "https://www.ideal.es" },
-  { id: "L5", sourceId: "sur", title: "El metro de Málaga alcanza los 8 millones de viajeros y estudia una nueva línea al hospital", summary: "El proyecto se sometería a información pública en el primer trimestre del próximo año.", publishedAt: min(200), url: "https://www.diariosur.es" },
-  { id: "L6", sourceId: "20minutosmad", title: "Madrid activa el protocolo por alta contaminación y limita la M-30 a residentes", summary: "La medida se extenderá hasta que se registren dos jornadas consecutivas por debajo del umbral de NO2.", publishedAt: min(22), url: "https://www.20minutos.es/madrid" },
-  { id: "L7", sourceId: "madridiario", title: "El Ayuntamiento de Madrid destinará 45 millones a renovar el alumbrado LED de 90 barrios", summary: "La actuación prevé reducir el consumo eléctrico municipal en un 38% durante los próximos cuatro años.", publishedAt: min(65), url: "https://www.madridiario.es" },
-  { id: "L8", sourceId: "somosmalasana", title: "Vecinos de Malasaña recogen 6.000 firmas contra la apertura de un nuevo hotel en Corredera Baja", summary: "La plataforma pide una moratoria hotelera similar a la aprobada en Chueca y Lavapiés.", publishedAt: min(110), url: "https://www.somosmalasana.eldiario.es" },
-  { id: "L9", sourceId: "elcorreo", title: "Bilbao pone en marcha el nuevo tranvía a Rekalde tras dos años de obras", summary: "La línea añade 3,7 kilómetros y cinco paradas, conectando el sur de la villa con la Ría en 12 minutos.", publishedAt: min(48), url: "https://www.elcorreo.com" },
-  { id: "L10", sourceId: "deia", title: "La UPV lidera un proyecto europeo para reciclar palas eólicas marinas", summary: "El consorcio recibirá 18 millones del programa Horizonte Europa para desarrollar el prototipo industrial.", publishedAt: min(155), url: "https://www.deia.eus" },
-  { id: "L11", sourceId: "lavozgalicia", title: "Un temporal atlántico deja rachas de 130 km/h en la costa de A Coruña", summary: "Meteogalicia mantiene el aviso naranja y cancela decenas de conexiones marítimas con las Rías Baixas.", publishedAt: min(20), url: "https://www.lavozdegalicia.es" },
-  { id: "L12", sourceId: "faro", title: "El puerto de Vigo cierra el mejor octubre de su historia en tráfico de contenedores", summary: "La Autoridad Portuaria atribuye el crecimiento al desvío de rutas por el mar Rojo.", publishedAt: min(175), url: "https://www.farodevigo.es" },
-  { id: "L13", sourceId: "heraldo", title: "Zaragoza estrena el primer carril bici solar de España en la avenida de Cataluña", summary: "La superficie fotovoltaica generará energía para 40 farolas y varios puntos de recarga de bicis eléctricas.", publishedAt: min(85), url: "https://www.heraldo.es" },
-  { id: "L14", sourceId: "levante", title: "La Comunitat Valenciana aprueba un plan de reconstrucción de 3.200 millones para zonas de la DANA", summary: "El decreto incluye ayudas directas para autónomos, comercios y explotaciones agrarias afectadas.", publishedAt: min(38), url: "https://www.levante-emv.com" },
-  { id: "L15", sourceId: "lasprovincias", title: "Valencia limitará los pisos turísticos en Ciutat Vella a partir de enero", summary: "El pleno aprueba una ordenanza que exige licencia específica y establece un cupo por manzana.", publishedAt: min(125), url: "https://www.lasprovincias.es" },
-  { id: "L16", sourceId: "elperiodico", title: "Barcelona destina 90 millones a rehabilitar 200 bloques de vivienda pública en Nou Barris", summary: "La actuación se ejecutará por fases hasta 2028 y priorizará envolventes térmicas y ascensores.", publishedAt: min(58), url: "https://www.elperiodico.com" },
-  { id: "L17", sourceId: "diariovasco", title: "San Sebastián estrena su nuevo Kursaal digital durante el Festival de Jazz", summary: "La renovación incorpora pantallas 8K y un sistema de sonido inmersivo de 96 canales.", publishedAt: min(210), url: "https://www.diariovasco.com" },
-  { id: "L18", sourceId: "lanuevaespana", title: "Asturias aprueba la reapertura del pozo minero de Sotón como museo tecnológico", summary: "El proyecto recibirá fondos europeos para conservar la memoria industrial de la cuenca del Nalón.", publishedAt: min(230), url: "https://www.lne.es" },
-  { id: "L19", sourceId: "diariomallorca", title: "Palma cierra el trimestre turístico con récord de pernoctaciones pese al descenso alemán", summary: "El sector destaca el auge del turismo nacional y del mercado escandinavo durante septiembre y octubre.", publishedAt: min(190), url: "https://www.diariodemallorca.es" },
-  { id: "L20", sourceId: "canarias7", title: "Gran Canaria activa el plan especial por calima con visibilidad reducida en el aeropuerto", summary: "AENA cancela seis vuelos y desvía otros tres a Tenerife Sur mientras persiste el episodio sahariano.", publishedAt: min(72), url: "https://www.canarias7.es" },
-  { id: "L21", sourceId: "laopinionmurcia", title: "Murcia estrena la primera comisaría inteligente de España con IA para atestados", summary: "El sistema permite reducir el tiempo medio de tramitación de denuncias en un 40%.", publishedAt: min(240), url: "https://www.laopiniondemurcia.es" },
-
-  { id: "13", sourceId: "as", title: "Bellingham vuelve a los entrenamientos y apunta al clásico del Bernabéu", summary: "El técnico recupera al inglés tras tres semanas de baja y planea rotaciones en el centro del campo.", publishedAt: min(22), url: "https://as.com" },
-  { id: "14", sourceId: "marca", title: "Alcaraz remonta en Shanghái y se coloca a un paso del número uno del ranking ATP", summary: "El murciano firmó una final épica de tres horas y confirma su gran estado antes de las Finales ATP.", publishedAt: min(40), url: "https://www.marca.com" },
-  { id: "15", sourceId: "mundodeportivo", title: "El Barça cierra la renovación de Pedri hasta 2030 con una cláusula de mil millones", summary: "El club blindará al canario, considerado eje del proyecto deportivo por Deco y Flick.", publishedAt: min(75), url: "https://www.mundodeportivo.com" },
-  { id: "16", sourceId: "sport", title: "Lamine Yamal, elegido mejor jugador joven del mes por segunda vez consecutiva", summary: "El extremo azulgrana suma cinco goles y cuatro asistencias en las últimas seis jornadas ligueras.", publishedAt: min(150), url: "https://www.sport.es" },
-
-  { id: "17", sourceId: "nytes", title: "México aprueba una reforma judicial histórica que elegirá jueces por voto popular", summary: "La medida, impulsada por Morena, divide al país y genera preocupación entre inversores extranjeros.", publishedAt: min(33), url: "https://www.nytimes.com/es" },
-  { id: "18", sourceId: "bbc", title: "Corea del Norte prueba un nuevo misil hipersónico frente a las maniobras conjuntas de EE.UU. y Seúl", summary: "Pyongyang asegura que la prueba refuerza su capacidad de disuasión ante una escalada regional.", publishedAt: min(55), url: "https://www.bbc.com/mundo" },
-  { id: "19", sourceId: "elsalto", title: "Sudán entra en su segundo año de guerra con 10 millones de desplazados internos", summary: "Las agencias humanitarias advierten del mayor colapso alimentario del continente en dos décadas.", publishedAt: min(120), url: "https://www.elsaltodiario.com/internacional" },
-  { id: "20", sourceId: "descifrando", title: "Análisis: el frente de Kursk se estabiliza tras semanas de avances rusos en el noreste", summary: "Los mapas OSINT muestran una línea defensiva ucraniana reforzada con brigadas mecanizadas de la reserva.", publishedAt: min(90), url: "https://www.descifrandolaguerra.es" },
-  { id: "21", sourceId: "ovacion", title: "Uruguay confirma amistoso ante Brasil en Montevideo antes del Mundial 2026", summary: "La Celeste ultima su calendario de preparación con Bielsa al frente y una lista de 30 preseleccionados.", publishedAt: min(200), url: "https://www.ovaciondigital.com.uy" },
-  { id: "22", sourceId: "reuters", title: "Wall Street cierra en máximos históricos impulsada por las tecnológicas y la IA", summary: "El Nasdaq sube un 1,4% tras los resultados trimestrales que superaron las previsiones de los analistas.", publishedAt: min(5), url: "https://www.reuters.com" },
-  { id: "23", sourceId: "elpais", title: "La DGT lanza una campaña especial de control de velocidad en carreteras secundarias", summary: "El operativo se extenderá una semana en vías donde se concentran siete de cada diez accidentes mortales.", publishedAt: min(210), url: "https://elpais.com" },
-  { id: "24", sourceId: "marca", title: "Fernando Alonso renueva con Aston Martin hasta 2027 en busca de su tercer mundial", summary: "El asturiano confía en el nuevo motor Honda para volver a pelear por victorias la próxima temporada.", publishedAt: min(260), url: "https://www.marca.com" },
+// Plantillas locales personalizadas por ciudad (categoría "Local")
+const LOCAL_TPL: Tpl[] = [
+  { title: "El Ayuntamiento de {city} aprueba peatonalizar tres calles del casco histórico", summary: "El plan contempla nuevo mobiliario, arbolado y pavimento con una inversión de 2,3 millones." },
+  { title: "{city} registra la noche más cálida del mes desde 1975 con mínimas de 24 grados", summary: "La AEMET vincula el episodio a un río atmosférico que persistirá durante 48 horas." },
+  { title: "Éxito del programa de vivienda joven en {city}: 4.200 solicitudes en dos semanas", summary: "La administración amplía el plazo tras colapsarse la sede electrónica el primer día." },
+  { title: "El transporte público de {city} alcanza un récord de viajeros en el último trimestre", summary: "El consistorio estudia ampliar frecuencias en las líneas de mayor demanda a partir de enero." },
+  { title: "Vecinos de {city} recogen 6.000 firmas contra la apertura de un nuevo hotel en el centro", summary: "La plataforma pide una moratoria hotelera similar a la aprobada en otros barrios turísticos." },
+  { title: "{city} activa un plan especial de limpieza y refuerza las brigadas nocturnas", summary: "La actuación se centrará en distritos con mayor densidad de ocio y afluencia de fin de semana." },
+  { title: "Cultura invertirá 12 millones en la rehabilitación de tres teatros históricos de {city}", summary: "Las obras se ejecutarán por fases sin interrumpir la programación habitual de la temporada." },
+  { title: "La Universidad de {city} lidera un proyecto europeo sobre energías renovables marinas", summary: "El consorcio recibirá 18 millones del programa Horizonte Europa para desarrollar el prototipo." },
 ];
+
+// Temas preferidos por categoría
+const CATEGORY_TOPICS: Record<Category, Topic[]> = {
+  Agencias: ["Política", "Economía", "Internacional", "Sucesos", "Sociedad", "Tecnología"],
+  Nacional: ["Política", "Economía", "Sociedad", "Sucesos", "Cultura", "Tecnología"],
+  Local: ["Sociedad", "Política", "Cultura", "Sucesos", "Economía"],
+  Deportes: ["Deportes"],
+  Internacional: ["Internacional", "Política", "Economía"],
+};
+
+// PRNG determinista por sourceId
+function seeded(seed: string) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h += 0x6d2b79f5;
+    let t = h;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const NOW = Date.now();
+
+function buildArticlesForSource(s: Source): Article[] {
+  const rand = seeded(s.id);
+  const count = 6 + Math.floor(rand() * 5); // 6-10 noticias por medio
+  const items: Article[] = [];
+  const usedTitles = new Set<string>();
+
+  for (let i = 0; i < count; i++) {
+    let topic: Topic;
+    let tpl: Tpl;
+
+    // Para locales, mezclar plantillas locales y de sociedad/política
+    if (s.category === "Local" && rand() < 0.55) {
+      topic = "Sociedad";
+      const base = LOCAL_TPL[Math.floor(rand() * LOCAL_TPL.length)];
+      tpl = {
+        title: base.title.replace(/\{city\}/g, s.city ?? "la ciudad"),
+        summary: base.summary,
+      };
+    } else {
+      const pool = CATEGORY_TOPICS[s.category];
+      topic = pool[Math.floor(rand() * pool.length)];
+      const topicTpls = T[topic];
+      tpl = topicTpls[Math.floor(rand() * topicTpls.length)];
+    }
+
+    // Evita duplicados dentro de la misma fuente
+    let key = tpl.title;
+    let attempts = 0;
+    while (usedTitles.has(key) && attempts < 6) {
+      const pool = CATEGORY_TOPICS[s.category];
+      topic = pool[Math.floor(rand() * pool.length)];
+      const topicTpls = T[topic];
+      tpl = topicTpls[Math.floor(rand() * topicTpls.length)];
+      key = tpl.title;
+      attempts++;
+    }
+    usedTitles.add(key);
+
+    const minutesAgo = Math.floor(5 + rand() * 60 * 24); // hasta 24h
+    items.push({
+      id: `${s.id}-${i}`,
+      sourceId: s.id,
+      topic,
+      title: tpl.title,
+      summary: tpl.summary,
+      publishedAt: NOW - minutesAgo * 60_000,
+      url: s.url,
+    });
+  }
+  return items;
+}
+
+export const ARTICLES: Article[] = SOURCES.flatMap(buildArticlesForSource);
 
 export function timeAgo(ts: number): string {
   const diff = Math.max(0, Date.now() - ts);

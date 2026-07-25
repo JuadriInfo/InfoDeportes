@@ -4,9 +4,11 @@ import { Search, Settings2, ExternalLink, MapPin, X, Check } from "lucide-react"
 import {
   ARTICLES,
   SOURCES,
+  TOPICS,
   timeAgo,
   imageForArticle,
   type Category,
+  type Topic,
 } from "@/lib/mock-news";
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
 import { Input } from "@/components/ui/input";
@@ -123,27 +125,32 @@ function InfoFiltro() {
       if (activeFilter === "local-region") {
         const src = SOURCES.find((s) => s.id === a.sourceId);
         if (!src || src.region !== userRegion) return false;
+      } else if (activeFilter.startsWith("topic:")) {
+        const topic = activeFilter.slice(6) as Topic;
+        if (a.topic !== topic) return false;
+      } else if (activeFilter.startsWith("src:")) {
+        if (a.sourceId !== activeFilter.slice(4)) return false;
       } else if (activeFilter !== "all") {
+        // legacy: filtro por categoría (por si acaso)
         const src = SOURCES.find((s) => s.id === a.sourceId);
-        if (!src) return false;
-        const isCat = CATEGORIES.includes(activeFilter as Category);
-        if (isCat && src.category !== activeFilter) return false;
-        if (!isCat && src.id !== activeFilter) return false;
+        if (!src || src.category !== activeFilter) return false;
       }
       if (q) {
         const src = SOURCES.find((s) => s.id === a.sourceId);
-        const hay = `${a.title} ${a.summary} ${src?.name ?? ""}`.toLowerCase();
+        const hay = `${a.title} ${a.summary} ${src?.name ?? ""} ${a.topic}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     }).sort((a, b) => b.publishedAt - a.publishedAt);
   }, [selected, activeFilter, query, userRegion]);
 
-  const activeCategories = useMemo(() => {
-    const set = new Set<Category>();
-    activeSources.forEach((s) => set.add(s.category));
-    return CATEGORIES.filter((c) => set.has(c));
-  }, [activeSources]);
+  const activeTopics = useMemo(() => {
+    const set = new Set<Topic>();
+    ARTICLES.forEach((a) => {
+      if (selected.has(a.sourceId)) set.add(a.topic);
+    });
+    return TOPICS.filter((t) => set.has(t));
+  }, [selected]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -200,20 +207,20 @@ function InfoFiltro() {
               </span>
             </Chip>
           )}
-          {activeCategories.map((c) => (
+          {activeTopics.map((t) => (
             <Chip
-              key={c}
-              active={activeFilter === c}
-              onClick={() => setActiveFilter(c)}
+              key={t}
+              active={activeFilter === `topic:${t}`}
+              onClick={() => setActiveFilter(`topic:${t}`)}
             >
-              {c}
+              {t}
             </Chip>
           ))}
           {activeSources.map((s) => (
             <Chip
               key={s.id}
-              active={activeFilter === s.id}
-              onClick={() => setActiveFilter(s.id)}
+              active={activeFilter === `src:${s.id}`}
+              onClick={() => setActiveFilter(`src:${s.id}`)}
               subtle
             >
               {s.name}
@@ -262,8 +269,10 @@ function InfoFiltro() {
                     </span>
                   </div>
                   <div className="p-4">
-                    <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      {timeAgo(a.publishedAt)} · {src.category}
+                    <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      <span>{timeAgo(a.publishedAt)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-accent-brand">{a.topic}</span>
                     </div>
                     <h2 className="text-base font-semibold leading-snug text-foreground">
                       {a.title}
@@ -277,7 +286,7 @@ function InfoFiltro() {
                       rel="noopener noreferrer"
                       className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-accent-brand hover:underline"
                     >
-                      Leer completa
+                      Leer noticia completa en {src.name}
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </div>

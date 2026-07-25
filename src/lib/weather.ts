@@ -33,35 +33,49 @@ export function weatherIcon(code: number): string {
   return WMO[code]?.icon ?? "🌡️";
 }
 
+// Sevilla por defecto (fallback si no hay geolocalización o falla).
+const SEVILLA = { latitude: 37.3891, longitude: -5.9845, city: "Sevilla", region: "Andalucía" };
+
+async function fetchAt(latitude: number, longitude: number, fallbackCity: string, fallbackRegion?: string): Promise<Weather | null> {
+  try {
+    const [w, geo] = await Promise.all([
+      fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code`,
+      ).then((r) => r.json()),
+      fetch(
+        `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${latitude}&longitude=${longitude}&language=es&count=1`,
+      ).then((r) => r.json()).catch(() => null),
+    ]);
+    const city =
+      geo?.results?.[0]?.city ||
+      geo?.results?.[0]?.name ||
+      geo?.results?.[0]?.admin1 ||
+      fallbackCity;
+    const region: string | undefined = geo?.results?.[0]?.admin1 ?? fallbackRegion;
+    return {
+      temp: Math.round(w.current.temperature_2m),
+      code: w.current.weather_code,
+      city,
+      region,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchWeather(): Promise<Weather | null> {
-  if (typeof navigator === "undefined" || !navigator.geolocation) return null;
   const pos = await new Promise<GeolocationPosition | null>((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
       (p) => resolve(p),
       () => resolve(null),
       { timeout: 6000, maximumAge: 600_000 },
     );
   });
-  if (!pos) return null;
-  const { latitude, longitude } = pos.coords;
-  const [w, geo] = await Promise.all([
-    fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code`,
-    ).then((r) => r.json()),
-    fetch(
-      `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${latitude}&longitude=${longitude}&language=es&count=1`,
-    ).then((r) => r.json()).catch(() => null),
-  ]);
-  const city =
-    geo?.results?.[0]?.city ||
-    geo?.results?.[0]?.name ||
-    geo?.results?.[0]?.admin1 ||
-    "Tu ubicación";
-  const region: string | undefined = geo?.results?.[0]?.admin1;
-  return {
-    temp: Math.round(w.current.temperature_2m),
-    code: w.current.weather_code,
-    city,
-    region,
-  };
+  if (pos) {
+    const w = await fetchAt(pos.coords.latitude, pos.coords.longitude, "Tu ubicación");
+    if (w) return w;
+  }
+  // Fallback: Sevilla
+  return fetchAt(SEVILLA.latitude, SEVILLA.longitude, SEVILLA.city, SEVILLA.region);
 }
