@@ -87,43 +87,44 @@
   --sidebar-ring: oklch(0.62 0.19 25);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.16 0.012 260);
-    --foreground: oklch(0.97 0.005 250);
-    --card: oklch(0.21 0.014 260);
-    --card-foreground: oklch(0.97 0.005 250);
-    --popover: oklch(0.21 0.014 260);
-    --popover-foreground: oklch(0.97 0.005 250);
-    --primary: oklch(0.97 0.005 250);
-    --primary-foreground: oklch(0.18 0.02 260);
-    --secondary: oklch(0.26 0.015 260);
-    --secondary-foreground: oklch(0.97 0.005 250);
-    --muted: oklch(0.26 0.015 260);
-    --muted-foreground: oklch(0.7 0.015 260);
-    --accent: oklch(0.26 0.015 260);
-    --accent-foreground: oklch(0.97 0.005 250);
-    --accent-brand: oklch(0.72 0.18 30);
-    --accent-brand-foreground: oklch(0.15 0.02 260);
-    --destructive: oklch(0.7 0.19 22);
-    --destructive-foreground: oklch(0.99 0.005 25);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 14%);
-    --ring: oklch(0.72 0.18 30);
-    --sidebar: oklch(0.21 0.014 260);
-    --sidebar-foreground: oklch(0.97 0.005 250);
-    --sidebar-border: oklch(1 0 0 / 10%);
-  }
+.dark {
+  --background: oklch(0.16 0.012 260);
+  --foreground: oklch(0.97 0.005 250);
+  --card: oklch(0.21 0.014 260);
+  --card-foreground: oklch(0.97 0.005 250);
+  --popover: oklch(0.21 0.014 260);
+  --popover-foreground: oklch(0.97 0.005 250);
+  --primary: oklch(0.97 0.005 250);
+  --primary-foreground: oklch(0.18 0.02 260);
+  --secondary: oklch(0.26 0.015 260);
+  --secondary-foreground: oklch(0.97 0.005 250);
+  --muted: oklch(0.26 0.015 260);
+  --muted-foreground: oklch(0.7 0.015 260);
+  --accent: oklch(0.26 0.015 260);
+  --accent-foreground: oklch(0.97 0.005 250);
+  --accent-brand: oklch(0.72 0.18 30);
+  --accent-brand-foreground: oklch(0.15 0.02 260);
+  --destructive: oklch(0.7 0.19 22);
+  --destructive-foreground: oklch(0.99 0.005 25);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.72 0.18 30);
+  --sidebar: oklch(0.21 0.014 260);
+  --sidebar-foreground: oklch(0.97 0.005 250);
+  --sidebar-border: oklch(1 0 0 / 10%);
 }
 
-@layer base {
-  * {
-    border-color: var(--color-border);
-  }
+html { font-size: 16px; }
+html.fs-sm { font-size: 14px; }
+html.fs-md { font-size: 16px; }
+html.fs-lg { font-size: 18.5px; }
 
+@layer base {
+  * { border-color: var(--color-border); }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     -webkit-tap-highlight-color: transparent;
   }
 }
+
