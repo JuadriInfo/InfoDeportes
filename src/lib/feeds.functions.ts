@@ -1,0 +1,135 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { XMLParser } from "fast-xml-parser";
+import { SOURCES, findSource, type Article } from "./news";
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@_",
+  trimValues: true,
+});
+
+function stripHtml(input: string): string {
+  return input
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function firstImage(html: string | undefined): string | undefined {
+  if (!html) return undefined;
+  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return m?.[1];
+}
+
+function asArray<T>(v: T | T[] | undefined): T[] {
+  if (v == null) return [];
+  return Array.isArray(v) ? v : [v];
+}
+
+function textOf(v: unknown): string {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (typeof o["#text"] === "string") return o["#text"] as string;
+    if (typeof o["@_url"] === "string") return o["@_url"] as string;
+  }
+  return String(v);
+}
+
+function parseDate(v: unknown): number {
+  const s = textOf(v);
+  const t = Date.parse(s);
+  return isNaN(t) ? Date.now() : t;
+}
+
+function extractItems(sourceId: string, xml: string): Article[] {
+  const doc = parser.parse(xml) as Record<string, any>;
+  const items: any[] = [];
+  const channel = doc?.rss?.channel;
+  if (channel) items.push(...asArray(channel.item));
+  const feed = doc?.feed;
+  if (feed) items.push(...asArray(feed.entry));
+
+  return items.slice(0, 20).map((it, idx) => {
+    const rawTitle = textOf(it.title);
+    const desc = textOf(it.description ?? it.summary ?? it["content:encoded"] ?? it.content);
+    const link =
+      textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
+      textOf(it.guid) ||
+      "";
+    const enc = it.enclosure?.["@_url"];
+    const media = it["media:content"]?.["@_url"] ?? it["media:thumbnail"]?.["@_url"];
+    const image = enc || media || firstImage(desc);
+    const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
+    return {
+      id: `${sourceId}-${idx}-${publishedAt}`,
+      sourceId,
+      title: stripHtml(rawTitle),
+      summary: stripHtml(desc).slice(0, 320),
+      publishedAt,
+      url: typeof link === "string" ? link : String(link),
+      image: typeof image === "string" ? image : undefined,
+    } as Article;
+  });
+}
+
+async function fetchOne(sourceId: string): Promise<Article[]> {
+  const src = findSource(sourceId);
+  if (!src) return [];
+  try {
+    const res = await fetch(src.feed, {
+      headers: {
+        "user-agent": "Mozilla/5.0 InfoFiltro/1.0",
+        accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8",
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    return extractItems(sourceId, xml);
+  } catch {
+    return [];
+  }
+}
+
+export const getArticles = createServerFn({ method: "GET" })
+  .inputValidator((data) =>
+    z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const valid = data.sourceIds.filter((id) => SOURCES.some((s) => s.id === id));
+    const results = await Promise.all(valid.map(fetchOne));
+    const all = results.flat().sort((a, b) => b.publishedAt - a.publishedAt);
+    return all;
+  });
+
+export const getReadable = createServerFn({ method: "GET" })
+  .inputValidator((data) => z.object({ url: z.string().url() }).parse(data))
+  .handler(async ({ data }) => {
+    // Use r.jina.ai reader — returns clean markdown of any article.
+    try {
+      const target = `https://r.jina.ai/${data.url}`;
+      const res = await fetch(target, {
+        headers: {
+          "user-agent": "Mozilla/5.0 InfoFiltro/1.0",
+          "x-return-format": "markdown",
+        },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) return { markdown: "", error: `No se pudo leer (${res.status})` };
+      const markdown = await res.text();
+      return { markdown, error: null as string | null };
+    } catch (e) {
+      return { markdown: "", error: "No se pudo leer el artículo." };
+    }
+  });
