@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import React from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -107,7 +108,7 @@ function ArticlePage() {
 // Very small markdown renderer — enough for jina reader output.
 function renderMarkdown(md: string) {
   const lines = md.split("\n");
-  const nodes: JSX.Element[] = [];
+  const nodes: React.ReactElement[] = [];
   let para: string[] = [];
   const flush = () => {
     if (para.length) {
@@ -175,9 +176,9 @@ function renderMarkdown(md: string) {
   return nodes;
 }
 
-function inline(text: string): (string | JSX.Element)[] {
+function inline(text: string): (string | React.ReactElement)[] {
   // Links [text](url)
-  const parts: (string | JSX.Element)[] = [];
+  const parts: (string | React.ReactElement)[] = [];
   const regex = /\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
   let m: RegExpExecArray | null;
