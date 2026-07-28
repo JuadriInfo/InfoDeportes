@@ -3,6 +3,8 @@ export interface Weather {
   code: number;
   city: string;
   region?: string;
+  latitude: number;
+  longitude: number;
 }
 
 const WMO: Record<number, { label: string; icon: string }> = {
