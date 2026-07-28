@@ -330,17 +330,50 @@ function LoadingState() {
   );
 }
 
+function isSpanishUser(weather: Weather | null): boolean {
+  try {
+    const lang = (navigator.language || "").toLowerCase();
+    if (lang.startsWith("es")) return true;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (tz === "Europe/Madrid" || tz === "Atlantic/Canary" || tz === "Africa/Ceuta") return true;
+  } catch {}
+  const spanishRegions = [
+    "andalucía","andalucia","cataluña","cataluna","catalonia","madrid","galicia","valencia",
+    "país vasco","pais vasco","basque","aragón","aragon","asturias","cantabria","castilla",
+    "extremadura","murcia","navarra","rioja","canarias","canary","baleares","balearic","ceuta","melilla",
+  ];
+  const hay = `${weather?.region ?? ""} ${weather?.city ?? ""}`.toLowerCase();
+  return spanishRegions.some((r) => hay.includes(r));
+}
+
 function WeatherWidget({ weather }: { weather: Weather | null }) {
+  const href = isSpanishUser(weather)
+    ? "https://www.aemet.es/es/eltiempo/prediccion/municipios"
+    : `https://www.google.com/search?q=${encodeURIComponent(
+        `weather ${weather?.city ?? ""}`.trim(),
+      )}`;
+
   if (!weather) {
     return (
-      <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground hover:border-accent-brand/40"
+      >
         <MapPin className="h-3.5 w-3.5" />
         <span>Ubicación…</span>
-      </div>
+      </a>
     );
   }
   return (
-    <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Ver previsión meteorológica"
+      className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 transition-colors hover:border-accent-brand/40"
+    >
       <span className="text-xl leading-none">{weatherIcon(weather.code)}</span>
       <div className="min-w-0 leading-tight">
         <div className="text-sm font-bold">{weather.temp}°</div>
@@ -348,7 +381,7 @@ function WeatherWidget({ weather }: { weather: Weather | null }) {
           {weather.city}
         </div>
       </div>
-    </div>
+    </a>
   );
 }
 
