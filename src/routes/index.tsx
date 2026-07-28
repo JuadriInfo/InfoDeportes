@@ -417,7 +417,7 @@ function ConfigSheet({
   onClose: () => void;
 }) {
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
-  const [openCat, setOpenCat] = useState<Category | null>("Nacionales");
+  const [openCat, setOpenCat] = useState<Category | null>(null);
 
   const toggle = (id: string) => {
     const next = new Set(local);
