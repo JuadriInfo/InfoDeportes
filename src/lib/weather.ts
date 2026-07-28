@@ -59,6 +59,8 @@ async function fetchAt(latitude: number, longitude: number, fallbackCity: string
       code: w.current.weather_code,
       city,
       region,
+      latitude,
+      longitude,
     };
   } catch {
     return null;
