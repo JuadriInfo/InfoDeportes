@@ -41,11 +41,7 @@ export const SOURCES: Source[] = [
   { id: "elsalto", name: "El Salto (Internacional)", category: "Internacionales", feed: "https://www.elsaltodiario.com/general/rss", site: "https://www.elsaltodiario.com/internacional" },
   { id: "euronews", name: "Euronews", category: "Internacionales", feed: "https://www.euronews.com/rss?level=vertical&name=news", site: "https://www.euronews.com" },
   { id: "guardian", name: "The Guardian", category: "Internacionales", feed: "https://www.theguardian.com/world/rss", site: "https://www.theguardian.com" },
-  { id: "lemonde", name: "Le Monde", category: "Internacionales", feed: "https://www.lemonde.fr/rss/une.xml", site: "https://www.lemonde.fr" },
   { id: "nytes", name: "The New York Times (Español)", category: "Internacionales", feed: "https://www.nytimes.com/es/rss", site: "https://www.nytimes.com/es" },
-  { id: "spiegel", name: "Der Spiegel", category: "Internacionales", feed: "https://www.spiegel.de/international/index.rss", site: "https://www.spiegel.de/international" },
-  { id: "telegraph", name: "The Telegraph", category: "Internacionales", feed: "https://www.telegraph.co.uk/rss.xml", site: "https://www.telegraph.co.uk" },
-  { id: "wapo", name: "The Washington Post", category: "Internacionales", feed: "https://feeds.washingtonpost.com/rss/world", site: "https://www.washingtonpost.com" },
 
   // Deportes
   { id: "as", name: "Diario AS", category: "Deportes", feed: "https://as.com/rss/portada.xml", site: "https://as.com" },
