@@ -291,14 +291,15 @@ function ArticleCard({ article }: { article: Article }) {
           </p>
         )}
         <div className="mt-3 flex items-center gap-2">
-          <Link
-            to="/article"
-            search={{ url: article.url, sourceId: article.sourceId }}
+          <a
+            href={article.url}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
           >
-            <BookOpen className="h-3.5 w-3.5" />
+            <ExternalLink className="h-3.5 w-3.5" />
             Ir a noticia
-          </Link>
+          </a>
           <button
             onClick={share}
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent-brand/40"
