@@ -349,9 +349,9 @@ function isSpanishUser(weather: Weather | null): boolean {
 function WeatherWidget({ weather }: { weather: Weather | null }) {
   const href = isSpanishUser(weather)
     ? "https://www.aemet.es/es/eltiempo/prediccion/municipios"
-    : `https://www.google.com/search?q=${encodeURIComponent(
-        `weather ${weather?.city ?? ""}`.trim(),
-      )}`;
+    : weather
+    ? `https://www.accuweather.com/en/search-locations?query=${encodeURIComponent(weather.city)}`
+    : "https://www.accuweather.com/";
 
   if (!weather) {
     return (
@@ -417,7 +417,7 @@ function ConfigSheet({
   onClose: () => void;
 }) {
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
-  const [openCat, setOpenCat] = useState<Category | null>("Nacionales");
+  const [openCat, setOpenCat] = useState<Category | null>(null);
 
   const toggle = (id: string) => {
     const next = new Set(local);

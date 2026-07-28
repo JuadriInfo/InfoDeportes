@@ -3,6 +3,8 @@ export interface Weather {
   code: number;
   city: string;
   region?: string;
+  latitude: number;
+  longitude: number;
 }
 
 const WMO: Record<number, { label: string; icon: string }> = {
@@ -57,6 +59,8 @@ async function fetchAt(latitude: number, longitude: number, fallbackCity: string
       code: w.current.weather_code,
       city,
       region,
+      latitude,
+      longitude,
     };
   } catch {
     return null;
