@@ -373,15 +373,58 @@ function isSpanishUser(weather: Weather | null): boolean {
   return spanishRegions.some((r) => hay.includes(r));
 }
 
+// Mapa de comunidades autónomas → slug oficial de AEMET (páginas siempre
+// vivas, evitan 404 al no depender del código INE del municipio).
+const AEMET_CCAA: Record<string, string> = {
+  "andalucia": "and",
+  "aragon": "arn",
+  "asturias": "ast",
+  "principado de asturias": "ast",
+  "cantabria": "cnt",
+  "castilla y leon": "cle",
+  "castilla-la mancha": "clm",
+  "cataluna": "cat",
+  "catalunya": "cat",
+  "comunidad valenciana": "val",
+  "comunitat valenciana": "val",
+  "valencia": "val",
+  "extremadura": "ext",
+  "galicia": "gal",
+  "islas baleares": "ib",
+  "illes balears": "ib",
+  "baleares": "ib",
+  "canarias": "coor",
+  "islas canarias": "coor",
+  "la rioja": "rio",
+  "comunidad de madrid": "mad",
+  "madrid": "mad",
+  "region de murcia": "mur",
+  "murcia": "mur",
+  "comunidad foral de navarra": "nav",
+  "navarra": "nav",
+  "pais vasco": "pv",
+  "euskadi": "pv",
+  "ceuta": "ce",
+  "melilla": "ml",
+};
+
+function normalize(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+
+function aemetHref(weather: Weather | null): string {
+  // Predicción a 7 días por comunidad autónoma (URLs estables de AEMET).
+  const region = weather?.region ? normalize(weather.region) : "";
+  const code = region ? AEMET_CCAA[region] : undefined;
+  if (code) return `https://www.aemet.es/es/eltiempo/prediccion/ccaa?w=${code}`;
+  // Fallback definitivo: página maestra de predicción por CCAA (nunca 404).
+  return "https://www.aemet.es/es/eltiempo/prediccion/ccaa";
+}
+
 function WeatherWidget({ weather }: { weather: Weather | null }) {
   const spanish = isSpanishUser(weather);
-  const slug = (s: string) =>
-    s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const href = spanish
-    ? weather
-      ? `https://www.tiempo.com/${slug(weather.city)}.htm`
-      : "https://www.tiempo.com/sevilla.htm"
+    ? aemetHref(weather)
     : weather
     ? `https://www.timeanddate.com/weather/@${weather.latitude},${weather.longitude}/ext`
     : "https://www.timeanddate.com/weather/";
@@ -404,7 +447,7 @@ function WeatherWidget({ weather }: { weather: Weather | null }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Ver previsión meteorológica"
+      aria-label="Ver previsión meteorológica a 7 días"
       className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 transition-colors hover:border-accent-brand/40"
     >
       <span className="text-xl leading-none">{weatherIcon(weather.code)}</span>
