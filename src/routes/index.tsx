@@ -494,6 +494,42 @@ function ConfigSheet({
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {/* Notificaciones */}
+          <section className="mb-6">
+            <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
+              Notificaciones
+            </h3>
+            <div className="rounded-2xl border border-border bg-card p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <Bell className="h-4 w-4" />
+                    Solo alertas críticas
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                    Únicamente avisos de máxima urgencia (catástrofes, emergencias oficiales, última hora crítica de agencias). Nunca noticias ordinarias.
+                  </p>
+                </div>
+                <button
+                  role="switch"
+                  aria-checked={notif}
+                  onClick={() => setNotif(!notif)}
+                  className={
+                    "relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors " +
+                    (notif ? "bg-accent-brand" : "bg-muted")
+                  }
+                >
+                  <span
+                    className={
+                      "absolute top-0.5 h-5 w-5 rounded-full bg-background shadow transition-transform " +
+                      (notif ? "translate-x-5" : "translate-x-0.5")
+                    }
+                  />
+                </button>
+              </div>
+            </div>
+          </section>
+
           {/* Apariencia */}
           <section className="mb-6">
             <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
