@@ -84,7 +84,7 @@
   --sidebar-accent: oklch(0.96 0.006 250);
   --sidebar-accent-foreground: oklch(0.22 0.03 260);
   --sidebar-border: oklch(0.92 0.008 250);
-  --sidebar-ring: oklch(0.62 0.19 25);
+  --sidebar-ring: oklch(0.72 0.16 175);
 }
 
 .dark {
