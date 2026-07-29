@@ -374,11 +374,17 @@ function isSpanishUser(weather: Weather | null): boolean {
 }
 
 function WeatherWidget({ weather }: { weather: Weather | null }) {
-  const href = isSpanishUser(weather)
-    ? "https://www.aemet.es/es/eltiempo/prediccion/municipios"
+  const spanish = isSpanishUser(weather);
+  const slug = (s: string) =>
+    s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const href = spanish
+    ? weather
+      ? `https://www.tiempo.com/${slug(weather.city)}.htm`
+      : "https://www.tiempo.com/sevilla.htm"
     : weather
-    ? `https://www.accuweather.com/en/search-locations?query=${encodeURIComponent(weather.city)}`
-    : "https://www.accuweather.com/";
+    ? `https://www.timeanddate.com/weather/@${weather.latitude},${weather.longitude}/ext`
+    : "https://www.timeanddate.com/weather/";
 
   if (!weather) {
     return (
