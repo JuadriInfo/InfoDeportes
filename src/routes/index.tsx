@@ -115,9 +115,20 @@ function useSettings() {
 function InfoFiltro() {
   const { selected, setSelected, theme, setTheme, font, setFont, ready } = useSettings();
   const [query, setQuery] = useState("");
-  const [activeSource, setActiveSource] = useState<string>("all");
+  const [activeSource] = useState<string>("all");
   const [showConfig, setShowConfig] = useState(false);
   const [weather, setWeather] = useState<Weather | null>(null);
+  const [notif, setNotif] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(NOTIF_KEY);
+      if (raw != null) setNotif(raw === "1");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(NOTIF_KEY, notif ? "1" : "0"); } catch {}
+  }, [notif]);
 
   useEffect(() => {
     if (!ready) return;
@@ -153,49 +164,60 @@ function InfoFiltro() {
     });
   }, [articles, activeSource, query]);
 
+  const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-2xl px-4 pb-24 pt-4">
-        {/* Header */}
-        <header className="mb-4 flex items-center justify-between gap-3">
-          <h1 className="truncate text-2xl font-black tracking-tight">
-            Info<span className="text-accent-brand">Filtro</span>
-          </h1>
-          <WeatherWidget weather={weather} />
-        </header>
+      <div className="mx-auto max-w-2xl px-4 pb-24">
+        {/* Sticky header */}
+        <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
+          <header className="mb-3 flex items-center justify-between gap-3">
+            <h1 className="truncate text-2xl font-black tracking-tight">
+              <span className="text-white">Info</span>
+              <span className="text-accent-brand">Filtro</span>
+            </h1>
+            <WeatherWidget weather={weather} />
+          </header>
 
-        {/* Search + settings */}
-        <div className="mb-4 flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder=""
-              aria-label="Buscar"
-              className="h-11 rounded-2xl border-border bg-card pl-9 pr-10 text-sm"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-muted"
-                aria-label="Limpiar"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder=""
+                aria-label="Buscar"
+                className="h-11 rounded-2xl border-border bg-card pl-9 pr-10 text-sm"
+              />
+              {query && (
+                <button
+                  onClick={() => setQuery("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-muted"
+                  aria-label="Limpiar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <button
+              onClick={goTop}
+              className="h-11 shrink-0 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              Ir a inicio
+            </button>
+            <button
+              onClick={() => setShowConfig(true)}
+              aria-label="Configuración"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              <Settings2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Configuración</span>
+            </button>
           </div>
-          <button
-            onClick={() => setShowConfig(true)}
-            aria-label="Configuración"
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-          >
-            <Settings2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Configuración</span>
-          </button>
         </div>
 
         {/* Feed */}
+        <div className="pt-4">
         {selected.size === 0 ? (
           <EmptyState onConfigure={() => setShowConfig(true)} />
         ) : articlesQuery.isLoading ? (
@@ -213,6 +235,7 @@ function InfoFiltro() {
             ))}
           </ul>
         )}
+        </div>
       </div>
 
       {showConfig && (
@@ -223,6 +246,8 @@ function InfoFiltro() {
           setTheme={setTheme}
           font={font}
           setFont={setFont}
+          notif={notif}
+          setNotif={setNotif}
           onClose={() => setShowConfig(false)}
         />
       )}
