@@ -58,6 +58,7 @@ export const Route = createFileRoute("/")({
 const STORAGE_KEY = "infofiltro.sources.v2";
 const THEME_KEY = "infofiltro.theme.v1";
 const FONT_KEY = "infofiltro.font.v1";
+const NOTIF_KEY = "infofiltro.notif.v1";
 
 type Theme = "light" | "dark";
 type FontSize = "sm" | "md" | "lg";
