@@ -94,10 +94,19 @@ async function fetchOne(sourceId: string): Promise<Article[]> {
       },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn(`[InfoFiltro] Feed "${src.name}" respondió ${res.status}`);
+      return [];
+    }
     const xml = await res.text();
-    return extractItems(sourceId, xml);
-  } catch {
+    try {
+      return extractItems(sourceId, xml);
+    } catch (e) {
+      console.warn(`[InfoFiltro] Error parseando "${src.name}":`, e);
+      return [];
+    }
+  } catch (e) {
+    console.warn(`[InfoFiltro] Feed "${src.name}" falló:`, e);
     return [];
   }
 }
