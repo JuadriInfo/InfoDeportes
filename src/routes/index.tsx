@@ -439,6 +439,8 @@ function ConfigSheet({
   setTheme,
   font,
   setFont,
+  notif,
+  setNotif,
   onClose,
 }: {
   selected: Set<string>;
@@ -447,6 +449,8 @@ function ConfigSheet({
   setTheme: (t: Theme) => void;
   font: FontSize;
   setFont: (f: FontSize) => void;
+  notif: boolean;
+  setNotif: (v: boolean) => void;
   onClose: () => void;
 }) {
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
