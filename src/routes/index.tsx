@@ -15,6 +15,7 @@ import {
   Moon,
   Type,
   Bell,
+  ArrowUp,
 } from "lucide-react";
 import {
   SOURCES,
@@ -166,6 +167,15 @@ function InfoFiltro() {
 
   const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 240);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-4 pb-24">
@@ -199,12 +209,6 @@ function InfoFiltro() {
                 </button>
               )}
             </div>
-            <button
-              onClick={goTop}
-              className="h-11 shrink-0 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-            >
-              Ir a inicio
-            </button>
             <button
               onClick={() => setShowConfig(true)}
               aria-label="Configuración"
@@ -251,6 +255,18 @@ function InfoFiltro() {
           onClose={() => setShowConfig(false)}
         />
       )}
+
+      {showTop && (
+        <button
+          onClick={goTop}
+          aria-label="Ir a inicio"
+          className="fixed bottom-6 right-5 z-40 flex items-center gap-1.5 rounded-full bg-accent-brand px-4 py-3 text-xs font-bold text-accent-brand-foreground shadow-lg transition-opacity hover:opacity-90"
+        >
+          <ArrowUp className="h-4 w-4" />
+          Ir a inicio
+        </button>
+      )}
+
     </div>
   );
 }
@@ -357,99 +373,20 @@ function LoadingState() {
   );
 }
 
-function isSpanishUser(weather: Weather | null): boolean {
-  try {
-    const lang = (navigator.language || "").toLowerCase();
-    if (lang.startsWith("es")) return true;
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    if (tz === "Europe/Madrid" || tz === "Atlantic/Canary" || tz === "Africa/Ceuta") return true;
-  } catch {}
-  const spanishRegions = [
-    "andalucía","andalucia","cataluña","cataluna","catalonia","madrid","galicia","valencia",
-    "país vasco","pais vasco","basque","aragón","aragon","asturias","cantabria","castilla",
-    "extremadura","murcia","navarra","rioja","canarias","canary","baleares","balearic","ceuta","melilla",
-  ];
-  const hay = `${weather?.region ?? ""} ${weather?.city ?? ""}`.toLowerCase();
-  return spanishRegions.some((r) => hay.includes(r));
-}
 
-// Mapa de comunidades autónomas → slug oficial de AEMET (páginas siempre
-// vivas, evitan 404 al no depender del código INE del municipio).
-const AEMET_CCAA: Record<string, string> = {
-  "andalucia": "and",
-  "aragon": "arn",
-  "asturias": "ast",
-  "principado de asturias": "ast",
-  "cantabria": "cnt",
-  "castilla y leon": "cle",
-  "castilla-la mancha": "clm",
-  "cataluna": "cat",
-  "catalunya": "cat",
-  "comunidad valenciana": "val",
-  "comunitat valenciana": "val",
-  "valencia": "val",
-  "extremadura": "ext",
-  "galicia": "gal",
-  "islas baleares": "ib",
-  "illes balears": "ib",
-  "baleares": "ib",
-  "canarias": "coor",
-  "islas canarias": "coor",
-  "la rioja": "rio",
-  "comunidad de madrid": "mad",
-  "madrid": "mad",
-  "region de murcia": "mur",
-  "murcia": "mur",
-  "comunidad foral de navarra": "nav",
-  "navarra": "nav",
-  "pais vasco": "pv",
-  "euskadi": "pv",
-  "ceuta": "ce",
-  "melilla": "ml",
-};
 
-function normalize(s: string): string {
-  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-}
-
-function aemetHref(weather: Weather | null): string {
-  // Predicción a 7 días por comunidad autónoma (URLs estables de AEMET).
-  const region = weather?.region ? normalize(weather.region) : "";
-  const code = region ? AEMET_CCAA[region] : undefined;
-  if (code) return `https://www.aemet.es/es/eltiempo/prediccion/ccaa?w=${code}`;
-  // Fallback definitivo: página maestra de predicción por CCAA (nunca 404).
-  return "https://www.aemet.es/es/eltiempo/prediccion/ccaa";
-}
 
 function WeatherWidget({ weather }: { weather: Weather | null }) {
-  const spanish = isSpanishUser(weather);
-  const href = spanish
-    ? aemetHref(weather)
-    : weather
-    ? `https://www.timeanddate.com/weather/@${weather.latitude},${weather.longitude}/ext`
-    : "https://www.timeanddate.com/weather/";
-
   if (!weather) {
     return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground hover:border-accent-brand/40"
-      >
+      <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
         <MapPin className="h-3.5 w-3.5" />
         <span>Ubicación…</span>
-      </a>
+      </div>
     );
   }
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Ver previsión meteorológica a 7 días"
-      className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 transition-colors hover:border-accent-brand/40"
-    >
+    <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
       <span className="text-xl leading-none">{weatherIcon(weather.code)}</span>
       <div className="min-w-0 leading-tight">
         <div className="text-sm font-bold">{weather.temp}°</div>
@@ -457,9 +394,10 @@ function WeatherWidget({ weather }: { weather: Weather | null }) {
           {weather.city}
         </div>
       </div>
-    </a>
+    </div>
   );
 }
+
 
 function EmptyState({ onConfigure }: { onConfigure: () => void }) {
   return (
