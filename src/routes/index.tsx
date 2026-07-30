@@ -373,69 +373,8 @@ function LoadingState() {
   );
 }
 
-function isSpanishUser(weather: Weather | null): boolean {
-  try {
-    const lang = (navigator.language || "").toLowerCase();
-    if (lang.startsWith("es")) return true;
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    if (tz === "Europe/Madrid" || tz === "Atlantic/Canary" || tz === "Africa/Ceuta") return true;
-  } catch {}
-  const spanishRegions = [
-    "andalucía","andalucia","cataluña","cataluna","catalonia","madrid","galicia","valencia",
-    "país vasco","pais vasco","basque","aragón","aragon","asturias","cantabria","castilla",
-    "extremadura","murcia","navarra","rioja","canarias","canary","baleares","balearic","ceuta","melilla",
-  ];
-  const hay = `${weather?.region ?? ""} ${weather?.city ?? ""}`.toLowerCase();
-  return spanishRegions.some((r) => hay.includes(r));
-}
 
-// Mapa de comunidades autónomas → slug oficial de AEMET (páginas siempre
-// vivas, evitan 404 al no depender del código INE del municipio).
-const AEMET_CCAA: Record<string, string> = {
-  "andalucia": "and",
-  "aragon": "arn",
-  "asturias": "ast",
-  "principado de asturias": "ast",
-  "cantabria": "cnt",
-  "castilla y leon": "cle",
-  "castilla-la mancha": "clm",
-  "cataluna": "cat",
-  "catalunya": "cat",
-  "comunidad valenciana": "val",
-  "comunitat valenciana": "val",
-  "valencia": "val",
-  "extremadura": "ext",
-  "galicia": "gal",
-  "islas baleares": "ib",
-  "illes balears": "ib",
-  "baleares": "ib",
-  "canarias": "coor",
-  "islas canarias": "coor",
-  "la rioja": "rio",
-  "comunidad de madrid": "mad",
-  "madrid": "mad",
-  "region de murcia": "mur",
-  "murcia": "mur",
-  "comunidad foral de navarra": "nav",
-  "navarra": "nav",
-  "pais vasco": "pv",
-  "euskadi": "pv",
-  "ceuta": "ce",
-  "melilla": "ml",
-};
 
-function normalize(s: string): string {
-  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-}
-
-function aemetHref(weather: Weather | null): string {
-  // Predicción a 7 días por comunidad autónoma (URLs estables de AEMET).
-  const region = weather?.region ? normalize(weather.region) : "";
-  const code = region ? AEMET_CCAA[region] : undefined;
-  if (code) return `https://www.aemet.es/es/eltiempo/prediccion/ccaa?w=${code}`;
-  // Fallback definitivo: página maestra de predicción por CCAA (nunca 404).
-  return "https://www.aemet.es/es/eltiempo/prediccion/ccaa";
-}
 
 function WeatherWidget({ weather }: { weather: Weather | null }) {
   if (!weather) {
