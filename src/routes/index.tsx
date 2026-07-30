@@ -193,10 +193,22 @@ function InfoFiltro() {
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.currentTarget.blur();
+                    document.getElementById("feed")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                  if (e.key === "Escape") {
+                    setQuery("");
+                    e.currentTarget.blur();
+                  }
+                }}
                 placeholder=""
                 aria-label="Buscar"
+                enterKeyHint="search"
                 className="h-11 rounded-2xl border-border bg-card pl-9 pr-10 text-sm"
               />
               {query && (
