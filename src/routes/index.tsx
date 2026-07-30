@@ -233,7 +233,7 @@ function InfoFiltro() {
         </div>
 
         {/* Feed */}
-        <div className="pt-4">
+        <div id="feed" className="pt-4">
         {selected.size === 0 ? (
           <EmptyState onConfigure={() => setShowConfig(true)} />
         ) : articlesQuery.isLoading ? (
