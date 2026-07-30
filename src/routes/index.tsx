@@ -200,12 +200,6 @@ function InfoFiltro() {
               )}
             </div>
             <button
-              onClick={goTop}
-              className="h-11 shrink-0 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-            >
-              Ir a inicio
-            </button>
-            <button
               onClick={() => setShowConfig(true)}
               aria-label="Configuración"
               className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
