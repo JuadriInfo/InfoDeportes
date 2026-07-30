@@ -60,28 +60,38 @@ function extractItems(sourceId: string, xml: string): Article[] {
   const feed = doc?.feed;
   if (feed) items.push(...asArray(feed.entry));
 
-  return items.slice(0, 20).map((it, idx) => {
-    const rawTitle = textOf(it.title);
-    const desc = textOf(it.description ?? it.summary ?? it["content:encoded"] ?? it.content);
-    const link =
-      textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
-      textOf(it.guid) ||
-      "";
-    const enc = it.enclosure?.["@_url"];
-    const media = it["media:content"]?.["@_url"] ?? it["media:thumbnail"]?.["@_url"];
-    const image = enc || media || firstImage(desc);
-    const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
-    return {
-      id: `${sourceId}-${idx}-${publishedAt}`,
-      sourceId,
-      title: stripHtml(rawTitle),
-      summary: stripHtml(desc).slice(0, 320),
-      publishedAt,
-      url: typeof link === "string" ? link : String(link),
-      image: typeof image === "string" ? image : undefined,
-    } as Article;
-  });
+  const out: Article[] = [];
+  for (let idx = 0; idx < Math.min(items.length, 20); idx++) {
+    const it = items[idx];
+    try {
+      const rawTitle = textOf(it.title);
+      if (!rawTitle) continue;
+      const desc = textOf(it.description ?? it.summary ?? it["content:encoded"] ?? it.content);
+      const link =
+        textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
+        textOf(it.guid) ||
+        "";
+      const enc = it.enclosure?.["@_url"];
+      const media = it["media:content"]?.["@_url"] ?? it["media:thumbnail"]?.["@_url"];
+      const image = enc || media || firstImage(desc);
+      const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
+      out.push({
+        id: `${sourceId}-${idx}-${publishedAt}`,
+        sourceId,
+        title: stripHtml(rawTitle),
+        summary: stripHtml(desc).slice(0, 320),
+        publishedAt,
+        url: typeof link === "string" ? link : String(link),
+        image: typeof image === "string" ? image : undefined,
+      });
+    } catch {
+      // Ítem corrupto: se ignora sin romper el resto del feed.
+      continue;
+    }
+  }
+  return out;
 }
+
 
 async function fetchOne(sourceId: string): Promise<Article[]> {
   const src = findSource(sourceId);
