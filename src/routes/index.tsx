@@ -15,6 +15,7 @@ import {
   Moon,
   Type,
   Bell,
+  ArrowUp,
 } from "lucide-react";
 import {
   SOURCES,
