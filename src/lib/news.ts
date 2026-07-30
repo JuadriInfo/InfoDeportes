@@ -36,11 +36,9 @@ export const SOURCES: Source[] = [
   // Internacionales
   { id: "aljazeera", name: "Al Jazeera", category: "Internacionales", feed: "https://www.aljazeera.com/xml/rss/all.xml", site: "https://www.aljazeera.com" },
   { id: "bbc", name: "BBC News", category: "Internacionales", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", site: "https://www.bbc.com/mundo" },
-  { id: "cnnes", name: "CNN en Español", category: "Internacionales", feed: "https://cnnespanol.cnn.com/feed/", site: "https://cnnespanol.cnn.com" },
   { id: "descifrando", name: "Descifrando la Guerra", category: "Internacionales", feed: "https://www.descifrandolaguerra.es/feed/", site: "https://www.descifrandolaguerra.es" },
   { id: "elsalto", name: "El Salto (Internacional)", category: "Internacionales", feed: "https://www.elsaltodiario.com/general/rss", site: "https://www.elsaltodiario.com/internacional" },
   { id: "euronews", name: "Euronews", category: "Internacionales", feed: "https://www.euronews.com/rss?level=vertical&name=news", site: "https://www.euronews.com" },
-  { id: "guardian", name: "The Guardian", category: "Internacionales", feed: "https://www.theguardian.com/world/rss", site: "https://www.theguardian.com" },
   { id: "nytes", name: "The New York Times (Español)", category: "Internacionales", feed: "https://www.nytimes.com/es/rss", site: "https://www.nytimes.com/es" },
 
   // Deportes
