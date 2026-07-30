@@ -254,6 +254,18 @@ function InfoFiltro() {
           onClose={() => setShowConfig(false)}
         />
       )}
+
+      {showTop && (
+        <button
+          onClick={goTop}
+          aria-label="Ir a inicio"
+          className="fixed bottom-6 right-5 z-40 flex items-center gap-1.5 rounded-full bg-accent-brand px-4 py-3 text-xs font-bold text-accent-brand-foreground shadow-lg transition-opacity hover:opacity-90"
+        >
+          <ArrowUp className="h-4 w-4" />
+          Ir a inicio
+        </button>
+      )}
+
     </div>
   );
 }
