@@ -102,6 +102,8 @@ async function fetchOne(sourceId: string): Promise<Article[]> {
         "user-agent": "Mozilla/5.0 InfoFiltro/1.0",
         accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8",
       },
+      cache: "no-store",
+      redirect: "follow",
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {
@@ -126,10 +128,19 @@ export const getArticles = createServerFn({ method: "GET" })
     z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const valid = data.sourceIds.filter((id) => SOURCES.some((s) => s.id === id));
-    const results = await Promise.all(valid.map(fetchOne));
-    const all = results.flat().sort((a, b) => b.publishedAt - a.publishedAt);
+    // Solo ids que siguen existiendo en la lista actual (descarta fuentes eliminadas).
+    const valid = [...new Set(data.sourceIds)].filter((id) => SOURCES.some((s) => s.id === id));
+    // Cada fuente se resuelve de forma independiente: un fallo nunca bloquea al resto.
+    const results = await Promise.allSettled(valid.map((id) => fetchOne(id)));
+    const all = results
+      .flatMap((r, i) => {
+        if (r.status === "fulfilled") return r.value;
+        console.warn(`[InfoFiltro] Fuente "${findSource(valid[i])?.name ?? valid[i]}" falló:`, r.reason);
+        return [] as Article[];
+      })
+      .sort((a, b) => b.publishedAt - a.publishedAt);
     return all;
+
   });
 
 export const getReadable = createServerFn({ method: "GET" })
