@@ -56,7 +56,15 @@ export const Route = createFileRoute("/")({
   component: InfoFiltro,
 });
 
-const STORAGE_KEY = "infofiltro.sources.v2";
+const STORAGE_KEY = "infofiltro.sources.v3";
+const LEGACY_KEYS = [
+  "infofiltro.sources",
+  "infofiltro.sources.v1",
+  "infofiltro.sources.v2",
+  "infofiltro.articles",
+  "infofiltro.cache",
+  "infofiltro.feeds.cache",
+];
 const THEME_KEY = "infofiltro.theme.v1";
 const FONT_KEY = "infofiltro.font.v1";
 const NOTIF_KEY = "infofiltro.notif.v1";
@@ -83,8 +91,22 @@ function useSettings() {
 
   useEffect(() => {
     try {
+      // Reset: purga cachés/estados antiguos de versiones previas.
+      for (const k of LEGACY_KEYS) {
+        try { localStorage.removeItem(k); } catch {}
+      }
+      try { sessionStorage.clear(); } catch {}
+
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setSelected(new Set(JSON.parse(raw)));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        // Descarta ids de fuentes eliminadas.
+        const valid = (Array.isArray(parsed) ? parsed : []).filter((id: unknown) =>
+          typeof id === "string" && SOURCES.some((s) => s.id === id),
+        );
+        setSelected(new Set(valid as string[]));
+      }
+
       const t = (localStorage.getItem(THEME_KEY) as Theme | null) ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
       setTheme(t);
       applyTheme(t);

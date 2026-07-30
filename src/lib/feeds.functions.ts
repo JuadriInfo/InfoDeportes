@@ -60,28 +60,38 @@ function extractItems(sourceId: string, xml: string): Article[] {
   const feed = doc?.feed;
   if (feed) items.push(...asArray(feed.entry));
 
-  return items.slice(0, 20).map((it, idx) => {
-    const rawTitle = textOf(it.title);
-    const desc = textOf(it.description ?? it.summary ?? it["content:encoded"] ?? it.content);
-    const link =
-      textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
-      textOf(it.guid) ||
-      "";
-    const enc = it.enclosure?.["@_url"];
-    const media = it["media:content"]?.["@_url"] ?? it["media:thumbnail"]?.["@_url"];
-    const image = enc || media || firstImage(desc);
-    const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
-    return {
-      id: `${sourceId}-${idx}-${publishedAt}`,
-      sourceId,
-      title: stripHtml(rawTitle),
-      summary: stripHtml(desc).slice(0, 320),
-      publishedAt,
-      url: typeof link === "string" ? link : String(link),
-      image: typeof image === "string" ? image : undefined,
-    } as Article;
-  });
+  const out: Article[] = [];
+  for (let idx = 0; idx < Math.min(items.length, 20); idx++) {
+    const it = items[idx];
+    try {
+      const rawTitle = textOf(it.title);
+      if (!rawTitle) continue;
+      const desc = textOf(it.description ?? it.summary ?? it["content:encoded"] ?? it.content);
+      const link =
+        textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
+        textOf(it.guid) ||
+        "";
+      const enc = it.enclosure?.["@_url"];
+      const media = it["media:content"]?.["@_url"] ?? it["media:thumbnail"]?.["@_url"];
+      const image = enc || media || firstImage(desc);
+      const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
+      out.push({
+        id: `${sourceId}-${idx}-${publishedAt}`,
+        sourceId,
+        title: stripHtml(rawTitle),
+        summary: stripHtml(desc).slice(0, 320),
+        publishedAt,
+        url: typeof link === "string" ? link : String(link),
+        image: typeof image === "string" ? image : undefined,
+      });
+    } catch {
+      // Ítem corrupto: se ignora sin romper el resto del feed.
+      continue;
+    }
+  }
+  return out;
 }
+
 
 async function fetchOne(sourceId: string): Promise<Article[]> {
   const src = findSource(sourceId);
@@ -92,6 +102,8 @@ async function fetchOne(sourceId: string): Promise<Article[]> {
         "user-agent": "Mozilla/5.0 InfoFiltro/1.0",
         accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8",
       },
+      cache: "no-store",
+      redirect: "follow",
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {
@@ -116,10 +128,19 @@ export const getArticles = createServerFn({ method: "GET" })
     z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const valid = data.sourceIds.filter((id) => SOURCES.some((s) => s.id === id));
-    const results = await Promise.all(valid.map(fetchOne));
-    const all = results.flat().sort((a, b) => b.publishedAt - a.publishedAt);
+    // Solo ids que siguen existiendo en la lista actual (descarta fuentes eliminadas).
+    const valid = [...new Set(data.sourceIds)].filter((id) => SOURCES.some((s) => s.id === id));
+    // Cada fuente se resuelve de forma independiente: un fallo nunca bloquea al resto.
+    const results = await Promise.allSettled(valid.map((id) => fetchOne(id)));
+    const all = results
+      .flatMap((r, i) => {
+        if (r.status === "fulfilled") return r.value;
+        console.warn(`[InfoFiltro] Fuente "${findSource(valid[i])?.name ?? valid[i]}" falló:`, r.reason);
+        return [] as Article[];
+      })
+      .sort((a, b) => b.publishedAt - a.publishedAt);
     return all;
+
   });
 
 export const getReadable = createServerFn({ method: "GET" })
