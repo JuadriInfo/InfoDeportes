@@ -422,34 +422,16 @@ function aemetHref(weather: Weather | null): string {
 }
 
 function WeatherWidget({ weather }: { weather: Weather | null }) {
-  const spanish = isSpanishUser(weather);
-  const href = spanish
-    ? aemetHref(weather)
-    : weather
-    ? `https://www.timeanddate.com/weather/@${weather.latitude},${weather.longitude}/ext`
-    : "https://www.timeanddate.com/weather/";
-
   if (!weather) {
     return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground hover:border-accent-brand/40"
-      >
+      <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
         <MapPin className="h-3.5 w-3.5" />
         <span>Ubicación…</span>
-      </a>
+      </div>
     );
   }
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Ver previsión meteorológica a 7 días"
-      className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 transition-colors hover:border-accent-brand/40"
-    >
+    <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
       <span className="text-xl leading-none">{weatherIcon(weather.code)}</span>
       <div className="min-w-0 leading-tight">
         <div className="text-sm font-bold">{weather.temp}°</div>
@@ -457,9 +439,10 @@ function WeatherWidget({ weather }: { weather: Weather | null }) {
           {weather.city}
         </div>
       </div>
-    </a>
+    </div>
   );
 }
+
 
 function EmptyState({ onConfigure }: { onConfigure: () => void }) {
   return (
