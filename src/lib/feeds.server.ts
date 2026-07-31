@@ -110,7 +110,7 @@ const STRATEGIES: StrategyDef[] = [
   {
     id: "rss2json",
     kind: "json",
-    url: (f) => `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f)}&count=20`,
+    url: (f) => `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f)}`,
   },
   {
     id: "proxy-allorigins",
