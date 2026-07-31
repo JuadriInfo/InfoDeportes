@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -16,6 +16,10 @@ import {
   Type,
   Bell,
   ArrowUp,
+  RefreshCw,
+  CheckCircle2,
+  AlertTriangle,
+  Activity,
 } from "lucide-react";
 import {
   SOURCES,
@@ -26,7 +30,7 @@ import {
   type Category,
   type Article,
 } from "@/lib/news";
-import { getArticles } from "@/lib/feeds.functions";
+import { getArticles, getSourcesStatus, retrySource } from "@/lib/feeds.functions";
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
