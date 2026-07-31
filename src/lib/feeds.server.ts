@@ -90,18 +90,56 @@ export function extractItems(sourceId: string, xml: string): Article[] {
   return out;
 }
 
-export type Strategy = "directo" | "proxy-allorigins" | "proxy-corsproxy" | "proxy-jina";
+export type Strategy =
+  | "rss2json"
+  | "proxy-allorigins"
+  | "proxy-corsproxy"
+  | "proxy-codetabs"
+  | "proxy-jina";
 
-// Cadena de estrategias: descarga directa desde el servidor y, si falla
-// (bloqueo por user-agent, TLS, 403, HTML en vez de XML...), se reintenta
-// automáticamente a través de proxies intermediarios. Todo ocurre en el
-// servidor, así que móviles y escritorio reciben siempre el mismo resultado.
-const STRATEGIES: { id: Strategy; url: (feed: string) => string }[] = [
-  { id: "directo", url: (f) => f },
-  { id: "proxy-allorigins", url: (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}` },
-  { id: "proxy-corsproxy", url: (f) => `https://corsproxy.io/?url=${encodeURIComponent(f)}` },
-  { id: "proxy-jina", url: (f) => `https://r.jina.ai/${f}` },
+// Ninguna fuente se descarga de forma directa: todas pasan por un servicio
+// intermediario (conversor rss2json o proxy CORS público) que además envía
+// cabeceras de navegador reales, evitando bloqueos 403 / user-agent.
+interface StrategyDef {
+  id: Strategy;
+  kind: "json" | "xml";
+  url: (feed: string) => string;
+}
+
+const STRATEGIES: StrategyDef[] = [
+  {
+    id: "rss2json",
+    kind: "json",
+    url: (f) => `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f)}`,
+  },
+  {
+    id: "proxy-allorigins",
+    kind: "xml",
+    url: (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}`,
+  },
+  {
+    id: "proxy-corsproxy",
+    kind: "xml",
+    url: (f) => `https://corsproxy.io/?url=${encodeURIComponent(f)}`,
+  },
+  {
+    id: "proxy-codetabs",
+    kind: "xml",
+    url: (f) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(f)}`,
+  },
+  { id: "proxy-jina", kind: "xml", url: (f) => `https://r.jina.ai/${f}` },
 ];
+
+// Cabeceras de navegador real reutilizadas en todas las peticiones.
+const BROWSER_HEADERS: Record<string, string> = {
+  "user-agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  accept:
+    "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, application/json;q=0.9, text/html;q=0.8, */*;q=0.7",
+  "accept-language": "es-ES,es;q=0.9,en;q=0.8",
+  "cache-control": "no-cache",
+  pragma: "no-cache",
+};
 
 export interface FeedResult {
   sourceId: string;
@@ -115,6 +153,39 @@ export interface FeedResult {
 function looksLikeFeed(body: string): boolean {
   const head = body.slice(0, 2000).toLowerCase();
   return head.includes("<rss") || head.includes("<feed") || head.includes("<rdf");
+}
+
+// Conversión de la respuesta JSON de rss2json al formato interno Article.
+function extractFromJson(sourceId: string, raw: string): Article[] {
+  const data = JSON.parse(raw) as {
+    status?: string;
+    items?: Array<Record<string, any>>;
+  };
+  if (data.status !== "ok" || !Array.isArray(data.items)) return [];
+  const out: Article[] = [];
+  data.items.slice(0, 20).forEach((it, idx) => {
+    try {
+      const title = stripHtml(String(it.title ?? ""));
+      if (!title) return;
+      const desc = String(it.description ?? it.content ?? "");
+      const publishedAt = parseDate(it.pubDate);
+      out.push({
+        id: `${sourceId}-${idx}-${publishedAt}`,
+        sourceId,
+        title,
+        summary: stripHtml(desc).slice(0, 320),
+        publishedAt,
+        url: String(it.link ?? ""),
+        image:
+          (typeof it.thumbnail === "string" && it.thumbnail) ||
+          (typeof it.enclosure?.link === "string" && it.enclosure.link) ||
+          firstImage(desc),
+      });
+    } catch {
+      // Ítem corrupto: se ignora sin romper el resto del feed.
+    }
+  });
+  return out;
 }
 
 export async function fetchFeed(sourceId: string, force = false): Promise<FeedResult> {
@@ -133,15 +204,10 @@ export async function fetchFeed(sourceId: string, force = false): Promise<FeedRe
   for (const strategy of STRATEGIES) {
     try {
       const res = await fetch(strategy.url(src.feed), {
-        headers: {
-          "user-agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-          accept:
-            "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.8",
-        },
-        cache: force ? "no-store" : "no-store",
+        headers: BROWSER_HEADERS,
+        cache: "no-store",
         redirect: "follow",
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(force ? 15_000 : 12_000),
       });
       if (!res.ok) {
         lastError = `HTTP ${res.status}`;
@@ -149,12 +215,17 @@ export async function fetchFeed(sourceId: string, force = false): Promise<FeedRe
         continue;
       }
       const body = await res.text();
-      if (!looksLikeFeed(body)) {
-        lastError = "Respuesta no es un feed XML válido";
-        console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) → ${lastError}`);
-        continue;
+      let articles: Article[] = [];
+      if (strategy.kind === "json") {
+        articles = extractFromJson(sourceId, body);
+      } else {
+        if (!looksLikeFeed(body)) {
+          lastError = "Respuesta no es un feed XML válido";
+          console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) → ${lastError}`);
+          continue;
+        }
+        articles = extractItems(sourceId, body);
       }
-      const articles = extractItems(sourceId, body);
       if (articles.length === 0) {
         lastError = "Feed sin artículos";
         console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) → ${lastError}`);
@@ -180,6 +251,7 @@ export async function fetchFeed(sourceId: string, force = false): Promise<FeedRe
   }
   return { ...base, error: lastError, fetchedAt: Date.now() };
 }
+
 
 export function validIds(ids: string[]): string[] {
   return [...new Set(ids)].filter((id) => SOURCES.some((s) => s.id === id));
