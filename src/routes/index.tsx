@@ -606,6 +606,9 @@ function ConfigSheet({
             </div>
           </section>
 
+          {/* Estado y diagnóstico */}
+          <SourceDiagnostics ids={[...local]} />
+
           {/* Fuentes */}
           <section>
             <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
@@ -693,5 +696,137 @@ function ConfigSheet({
         </footer>
       </div>
     </div>
+  );
+}
+
+
+interface SourceStatus {
+  sourceId: string;
+  ok: boolean;
+  count: number;
+  strategy: string | null;
+  error: string | null;
+  fetchedAt: number;
+}
+
+function SourceDiagnostics({ ids }: { ids: string[] }) {
+  const qc = useQueryClient();
+  const statusFn = useServerFn(getSourcesStatus);
+  const retryFn = useServerFn(retrySource);
+  const [overrides, setOverrides] = useState<Record<string, SourceStatus>>({});
+  const [retrying, setRetrying] = useState<string | null>(null);
+
+  const sorted = useMemo(() => [...ids].sort(), [ids]);
+  const statusQuery = useQuery({
+    queryKey: ["sources-status", sorted],
+    queryFn: () => statusFn({ data: { sourceIds: sorted } }) as Promise<SourceStatus[]>,
+    enabled: sorted.length > 0,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  const rows: SourceStatus[] = (statusQuery.data ?? []).map(
+    (r) => overrides[r.sourceId] ?? r,
+  );
+
+  const retry = async (id: string) => {
+    setRetrying(id);
+    try {
+      const r = (await retryFn({ data: { sourceId: id } })) as SourceStatus;
+      setOverrides((o) => ({ ...o, [id]: r }));
+      if (r.ok) qc.invalidateQueries({ queryKey: ["articles"] });
+    } catch {
+      setOverrides((o) => ({
+        ...o,
+        [id]: {
+          sourceId: id,
+          ok: false,
+          count: 0,
+          strategy: null,
+          error: "No se pudo contactar con el servidor",
+          fetchedAt: Date.now(),
+        },
+      }));
+    } finally {
+      setRetrying(null);
+    }
+  };
+
+  const okCount = rows.filter((r) => r.ok).length;
+
+  return (
+    <section className="mb-6">
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+          Estado de las fuentes
+        </h3>
+        <button
+          onClick={() => statusQuery.refetch()}
+          className="flex items-center gap-1 text-xs font-semibold text-accent-brand hover:underline"
+        >
+          <RefreshCw className={"h-3.5 w-3.5 " + (statusQuery.isFetching ? "animate-spin" : "")} />
+          Comprobar
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card">
+        <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-[11px] text-muted-foreground">
+          <Activity className="h-3.5 w-3.5" />
+          {sorted.length === 0
+            ? "Selecciona fuentes para diagnosticarlas."
+            : statusQuery.isLoading
+              ? "Comprobando fuentes…"
+              : `${okCount} de ${rows.length} fuentes cargando correctamente`}
+        </div>
+
+        {sorted.length > 0 && (
+          <ul>
+            {sorted.map((id, i) => {
+              const src = findSource(id);
+              const st = rows.find((r) => r.sourceId === id);
+              const loading = statusQuery.isLoading || retrying === id;
+              return (
+                <li
+                  key={id}
+                  className={
+                    "flex items-center gap-3 px-4 py-3 " +
+                    (i > 0 ? "border-t border-border" : "")
+                  }
+                >
+                  <span className="shrink-0">
+                    {loading ? (
+                      <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
+                    ) : st?.ok ? (
+                      <CheckCircle2 className="h-4 w-4 text-accent-brand" />
+                    ) : (
+                      <AlertTriangle className="h-4 w-4 text-destructive" />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">{src?.name ?? id}</div>
+                    <div className="truncate text-[11px] text-muted-foreground">
+                      {loading
+                        ? "Comprobando…"
+                        : st
+                          ? st.ok
+                            ? `OK · ${st.count} noticias${st.strategy && st.strategy !== "directo" ? ` · vía ${st.strategy}` : ""} · ${timeAgo(st.fetchedAt)}`
+                            : `Fallando · ${st.error ?? "error desconocido"} · ${timeAgo(st.fetchedAt)}`
+                          : "Sin datos"}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => retry(id)}
+                    disabled={retrying === id}
+                    className="shrink-0 rounded-full border border-border px-3 py-1.5 text-[11px] font-semibold hover:border-accent-brand/50 disabled:opacity-50"
+                  >
+                    Reintentar
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
