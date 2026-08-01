@@ -21,7 +21,7 @@ export const SOURCES: Source[] = [
   { id: "abc", name: "ABC", category: "Nacionales", feed: "https://www.abc.es/rss/feeds/abc_EspanaEspana.xml", site: "https://www.abc.es" },
   { id: "larazon", name: "La Razón", category: "Nacionales", feed: "https://www.larazon.es/rss/", site: "https://www.larazon.es" },
   { id: "elespanol", name: "El Español", category: "Nacionales", feed: "https://www.elespanol.com/rss/", site: "https://www.elespanol.com" },
-  { id: "okdiario", name: "Ok Diario", category: "Nacionales", feed: "https://okdiario.com/feed", site: "https://okdiario.com" },
+  
   { id: "20minutos", name: "20 Minutos", category: "Nacionales", feed: "https://www.20minutos.es/rss/", site: "https://www.20minutos.es" },
   { id: "elperiodico", name: "El Periódico", category: "Nacionales", feed: "https://www.elperiodico.com/es/rss/rss_portada.xml", site: "https://www.elperiodico.com" },
   { id: "lavanguardia", name: "La Vanguardia", category: "Nacionales", feed: "https://www.lavanguardia.com/rss/home.xml", site: "https://www.lavanguardia.com" },
