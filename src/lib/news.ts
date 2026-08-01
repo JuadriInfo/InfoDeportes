@@ -14,22 +14,29 @@ export interface Source {
   site: string;
 }
 
-const GN = "https://news.google.com";
-
 export const SOURCES: Source[] = [
   // Nacionales
-  { id: "espana", name: "España", category: "Nacionales", feed: `${GN}/rss/search?q=españa&hl=es&gl=ES&ceid=ES:es`, site: GN },
-  { id: "politica", name: "Política", category: "Nacionales", feed: `${GN}/rss/search?q=política+españa&hl=es&gl=ES&ceid=ES:es`, site: GN },
-  { id: "economia", name: "Economía", category: "Nacionales", feed: `${GN}/rss/search?q=economía+españa&hl=es&gl=ES&ceid=ES:es`, site: GN },
-
+  { id: "elpais", name: "El País", category: "Nacionales", feed: "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", site: "https://elpais.com" },
+  { id: "elmundo", name: "El Mundo", category: "Nacionales", feed: "https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml", site: "https://www.elmundo.es" },
+  { id: "abc", name: "ABC", category: "Nacionales", feed: "https://www.abc.es/rss/feeds/abc_EspanaEspana.xml", site: "https://www.abc.es" },
+  { id: "larazon", name: "La Razón", category: "Nacionales", feed: "https://www.larazon.es/rss/", site: "https://www.larazon.es" },
+  { id: "elespanol", name: "El Español", category: "Nacionales", feed: "https://www.elespanol.com/rss/", site: "https://www.elespanol.com" },
+  { id: "okdiario", name: "Ok Diario", category: "Nacionales", feed: "https://okdiario.com/feed", site: "https://okdiario.com" },
+  { id: "20minutos", name: "20 Minutos", category: "Nacionales", feed: "https://www.20minutos.es/rss/", site: "https://www.20minutos.es" },
+  { id: "elperiodico", name: "El Periódico", category: "Nacionales", feed: "https://www.elperiodico.com/es/rss/rss_portada.xml", site: "https://www.elperiodico.com" },
+  { id: "lavanguardia", name: "La Vanguardia", category: "Nacionales", feed: "https://www.lavanguardia.com/rss/home.xml", site: "https://www.lavanguardia.com" },
+  { id: "eldiario", name: "elDiario.es", category: "Nacionales", feed: "https://www.eldiario.es/rss/", site: "https://www.eldiario.es" },
+  { id: "publico", name: "Público", category: "Nacionales", feed: "https://www.publico.es/rss/", site: "https://www.publico.es" },
   // Internacionales
-  { id: "internacional", name: "Internacional", category: "Internacionales", feed: `${GN}/rss/search?q=noticias+internacionales&hl=es&gl=ES&ceid=ES:es`, site: GN },
-  { id: "deportes", name: "Deportes", category: "Internacionales", feed: `${GN}/rss/search?q=deportes&hl=es&gl=ES&ceid=ES:es`, site: GN },
-  { id: "tecnologia", name: "Tecnología", category: "Internacionales", feed: `${GN}/rss/search?q=tecnología&hl=es&gl=ES&ceid=ES:es`, site: GN },
-
+  { id: "bbc", name: "BBC Mundo", category: "Internacionales", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", site: "https://www.bbc.com/mundo" },
+  { id: "aljazeera", name: "Al Jazeera", category: "Internacionales", feed: "https://www.aljazeera.com/xml/rss/all.xml", site: "https://www.aljazeera.com" },
+  { id: "france24", name: "France 24", category: "Internacionales", feed: "https://www.france24.com/es/rss", site: "https://www.france24.com/es" },
+  { id: "dw", name: "DW Español", category: "Internacionales", feed: "https://rss.dw.com/rdf/rss-es-all", site: "https://www.dw.com/es" },
+  { id: "descifrando", name: "Descifrando la Guerra", category: "Internacionales", feed: "https://www.descifrandolaguerra.es/feed/", site: "https://www.descifrandolaguerra.es" },
+  { id: "rt", name: "RT en Español", category: "Internacionales", feed: "https://actualidad.rt.com/rss", site: "https://actualidad.rt.com" },
+  { id: "sputnik", name: "Sputnik", category: "Internacionales", feed: "https://sputniknews.lat/export/rss2/archive/index.xml", site: "https://sputniknews.lat" },
   // Agencias
-  { id: "ciencia", name: "Ciencia", category: "Agencias", feed: `${GN}/rss/search?q=ciencia&hl=es&gl=ES&ceid=ES:es`, site: GN },
-  { id: "cultura", name: "Cultura", category: "Agencias", feed: `${GN}/rss/search?q=cultura+arte&hl=es&gl=ES&ceid=ES:es`, site: GN },
+  { id: "europapress", name: "Europa Press", category: "Agencias", feed: "https://www.europapress.es/rss/rss.aspx", site: "https://www.europapress.es" },
 ];
 
 
