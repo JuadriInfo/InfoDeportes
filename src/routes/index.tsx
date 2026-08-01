@@ -60,12 +60,13 @@ export const Route = createFileRoute("/")({
   component: InfoFiltro,
 });
 
-const STORAGE_KEY = "infofiltro.sources.v4";
+const STORAGE_KEY = "infofiltro.sources.v5";
 const LEGACY_KEYS = [
   "infofiltro.sources",
   "infofiltro.sources.v1",
   "infofiltro.sources.v2",
   "infofiltro.sources.v3",
+  "infofiltro.sources.v4",
   "infofiltro.articles",
   "infofiltro.cache",
   "infofiltro.feeds.cache",
