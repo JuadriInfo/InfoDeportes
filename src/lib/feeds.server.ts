@@ -90,16 +90,12 @@ export function extractItems(sourceId: string, xml: string): Article[] {
   return out;
 }
 
-export type Strategy =
-  | "rss2json"
-  | "proxy-allorigins"
-  | "proxy-corsproxy"
-  | "proxy-codetabs"
-  | "proxy-jina";
+export type Strategy = "direct" | "rss2json" | "proxy-allorigins";
 
-// Ninguna fuente se descarga de forma directa: todas pasan por un servicio
-// intermediario (conversor rss2json o proxy CORS público) que además envía
-// cabeceras de navegador reales, evitando bloqueos 403 / user-agent.
+// Carga limpia: primero la petición estándar directa al feed (el servidor no
+// tiene restricciones CORS), luego el conversor libre rss2json y, como último
+// recurso, un único proxy público. Sin proxies agresivos (jina/codetabs) que
+// devolvían 403 en cadena.
 interface StrategyDef {
   id: Strategy;
   kind: "json" | "xml";
@@ -107,6 +103,7 @@ interface StrategyDef {
 }
 
 const STRATEGIES: StrategyDef[] = [
+  { id: "direct", kind: "xml", url: (f) => f },
   {
     id: "rss2json",
     kind: "json",
@@ -117,18 +114,8 @@ const STRATEGIES: StrategyDef[] = [
     kind: "xml",
     url: (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}`,
   },
-  {
-    id: "proxy-corsproxy",
-    kind: "xml",
-    url: (f) => `https://corsproxy.io/?url=${encodeURIComponent(f)}`,
-  },
-  {
-    id: "proxy-codetabs",
-    kind: "xml",
-    url: (f) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(f)}`,
-  },
-  { id: "proxy-jina", kind: "xml", url: (f) => `https://r.jina.ai/${f}` },
 ];
+
 
 // Cabeceras de navegador real reutilizadas en todas las peticiones.
 const BROWSER_HEADERS: Record<string, string> = {
