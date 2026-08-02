@@ -27,7 +27,7 @@ export const getArticles = createServerFn({ method: "GET" })
     z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
   )
   .handler(async ({ data }): Promise<Article[]> => {
-    const { validIds } = await import("./news");
+    const { validIds } = await import("./feeds.server");
     const valid = validIds(data.sourceIds);
     if (valid.length === 0) return [];
 
@@ -69,7 +69,7 @@ export const getSourcesStatus = createServerFn({ method: "GET" })
     z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { validIds } = await import("./news");
+    const { validIds } = await import("./feeds.server");
     const valid = validIds(data.sourceIds);
     const supabase = await publicClient();
     const { data: rows } = await supabase
