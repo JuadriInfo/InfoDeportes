@@ -1,17 +1,67 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { Article } from "./news";
+
+// Lectura pública desde la tabla interna: el navegador ya no descarga feeds.
+async function publicClient() {
+  const { createClient } = await import("@supabase/supabase-js");
+  const url = process.env["SUPABASE_URL"]!;
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient(url, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) {
+          h.delete("Authorization");
+        }
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
 
 export const getArticles = createServerFn({ method: "GET" })
   .inputValidator((data) =>
     z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
   )
-  .handler(async ({ data }) => {
-    const { fetchFeed, validIds } = await import("./feeds.server");
+  .handler(async ({ data }): Promise<Article[]> => {
+    const { validIds } = await import("./feeds.server");
     const valid = validIds(data.sourceIds);
-    const results = await Promise.allSettled(valid.map((id) => fetchFeed(id)));
-    return results
-      .flatMap((r) => (r.status === "fulfilled" ? r.value.articles : []))
-      .sort((a, b) => b.publishedAt - a.publishedAt);
+    if (valid.length === 0) return [];
+
+    const supabase = await publicClient();
+    const read = async () =>
+      supabase
+        .from("articles")
+        .select("id, source_id, title, summary, url, image, published_at")
+        .in("source_id", valid)
+        .order("published_at", { ascending: false })
+        .limit(400);
+
+    let { data: rows, error } = await read();
+    if (error) {
+      console.warn("[InfoFiltro] lectura de artículos falló:", error.message);
+      return [];
+    }
+
+    // Arranque en frío: si aún no hay nada guardado, se rellena al vuelo.
+    if (!rows || rows.length === 0) {
+      const { ingestAll } = await import("./ingest.server");
+      await ingestAll();
+      ({ data: rows } = await read());
+    }
+
+    return (rows ?? []).map((r) => ({
+      id: String(r.id),
+      sourceId: String(r.source_id),
+      title: String(r.title),
+      summary: String(r.summary ?? ""),
+      publishedAt: new Date(String(r.published_at)).getTime(),
+      url: String(r.url),
+      image: (r.image as string | null) ?? undefined,
+    }));
   });
 
 export const getSourcesStatus = createServerFn({ method: "GET" })
@@ -19,43 +69,33 @@ export const getSourcesStatus = createServerFn({ method: "GET" })
     z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { fetchFeed, validIds } = await import("./feeds.server");
+    const { validIds } = await import("./feeds.server");
     const valid = validIds(data.sourceIds);
-    const results = await Promise.allSettled(valid.map((id) => fetchFeed(id)));
-    return results.map((r, i) =>
-      r.status === "fulfilled"
-        ? {
-            sourceId: r.value.sourceId,
-            ok: r.value.ok,
-            count: r.value.articles.length,
-            strategy: r.value.strategy,
-            error: r.value.error,
-            fetchedAt: r.value.fetchedAt,
-          }
-        : {
-            sourceId: valid[i],
-            ok: false,
-            count: 0,
-            strategy: null,
-            error: "Fallo inesperado",
-            fetchedAt: Date.now(),
-          },
-    );
+    const supabase = await publicClient();
+    const { data: rows } = await supabase
+      .from("feed_sources_status")
+      .select("source_id, ok, count, strategy, error, fetched_at")
+      .in("source_id", valid);
+
+    const byId = new Map((rows ?? []).map((r) => [String(r.source_id), r]));
+    return valid.map((id) => {
+      const r = byId.get(id);
+      return {
+        sourceId: id,
+        ok: Boolean(r?.ok),
+        count: Number(r?.count ?? 0),
+        strategy: (r?.strategy as string | null) ?? null,
+        error: r ? ((r.error as string | null) ?? null) : "Sin datos todavía",
+        fetchedAt: r ? new Date(String(r.fetched_at)).getTime() : Date.now(),
+      };
+    });
   });
 
 export const retrySource = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ sourceId: z.string() }).parse(data))
   .handler(async ({ data }) => {
-    const { fetchFeed } = await import("./feeds.server");
-    const r = await fetchFeed(data.sourceId, true);
-    return {
-      sourceId: r.sourceId,
-      ok: r.ok,
-      count: r.articles.length,
-      strategy: r.strategy,
-      error: r.error,
-      fetchedAt: r.fetchedAt,
-    };
+    const { ingestSource } = await import("./ingest.server");
+    return ingestSource(data.sourceId, true);
   });
 
 export const getReadable = createServerFn({ method: "GET" })
