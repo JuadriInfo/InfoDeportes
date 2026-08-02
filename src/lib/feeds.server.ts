@@ -57,6 +57,10 @@ export function extractItems(sourceId: string, xml: string): Article[] {
   if (channel) items.push(...asArray(channel.item));
   const feed = doc?.feed;
   if (feed) items.push(...asArray(feed.entry));
+  // Feeds RDF/RSS 1.0 (p. ej. DW): los <item> cuelgan de la raíz rdf:RDF.
+  const rdf = doc?.["rdf:RDF"] ?? doc?.RDF;
+  if (rdf) items.push(...asArray(rdf.item));
+
 
   const out: Article[] = [];
   for (let idx = 0; idx < Math.min(items.length, 20); idx++) {
