@@ -31,7 +31,7 @@ export const SOURCES: Source[] = [
   { id: "bbc", name: "BBC Mundo", category: "Internacionales", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", site: "https://www.bbc.com/mundo" },
   { id: "aljazeera", name: "Al Jazeera", category: "Internacionales", feed: "https://www.aljazeera.com/xml/rss/all.xml", site: "https://www.aljazeera.com" },
   { id: "france24", name: "France 24", category: "Internacionales", feed: "https://www.france24.com/es/rss", site: "https://www.france24.com/es" },
-  { id: "dw", name: "DW Español", category: "Internacionales", feed: "https://rss.dw.com/rdf/rss-es-all", site: "https://www.dw.com/es" },
+  { id: "dw", name: "DW Español", category: "Internacionales", feed: "https://rss.dw.com/rdf/rss-sp-all", site: "https://www.dw.com/es" },
   { id: "descifrando", name: "Descifrando la Guerra", category: "Internacionales", feed: "https://www.descifrandolaguerra.es/feed/", site: "https://www.descifrandolaguerra.es" },
   { id: "rt", name: "RT en Español", category: "Internacionales", feed: "https://actualidad.rt.com/rss", site: "https://actualidad.rt.com" },
   { id: "sputnik", name: "Sputnik", category: "Internacionales", feed: "https://sputniknews.lat/export/rss2/archive/index.xml", site: "https://sputniknews.lat" },
