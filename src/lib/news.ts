@@ -26,7 +26,7 @@ export const SOURCES: Source[] = [
   { id: "elperiodico", name: "El Periódico", category: "Nacionales", feed: "https://news.google.com/rss/search?q=site%3Aelperiodico.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.elperiodico.com" },
   { id: "lavanguardia", name: "La Vanguardia", category: "Nacionales", feed: "https://www.lavanguardia.com/rss/home.xml", site: "https://www.lavanguardia.com" },
   { id: "eldiario", name: "elDiario.es", category: "Nacionales", feed: "https://www.eldiario.es/rss/", site: "https://www.eldiario.es" },
-  { id: "publico", name: "Público", category: "Nacionales", feed: "https://www.publico.es/rss/", site: "https://www.publico.es" },
+  { id: "publico", name: "Público", category: "Nacionales", feed: "https://news.google.com/rss/search?q=site%3Apublico.es&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.publico.es" },
   // Internacionales
   { id: "bbc", name: "BBC Mundo", category: "Internacionales", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", site: "https://www.bbc.com/mundo" },
   { id: "aljazeera", name: "Al Jazeera", category: "Internacionales", feed: "https://www.aljazeera.com/xml/rss/all.xml", site: "https://www.aljazeera.com" },
