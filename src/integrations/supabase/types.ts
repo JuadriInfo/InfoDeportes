@@ -14,7 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      articles: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          image: string | null
+          published_at: string
+          source_id: string
+          source_name: string
+          summary: string
+          title: string
+          url: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          image?: string | null
+          published_at?: string
+          source_id: string
+          source_name: string
+          summary?: string
+          title: string
+          url: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          image?: string | null
+          published_at?: string
+          source_id?: string
+          source_name?: string
+          summary?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      feed_sources_status: {
+        Row: {
+          count: number
+          error: string | null
+          fetched_at: string
+          ok: boolean
+          source_id: string
+          strategy: string | null
+        }
+        Insert: {
+          count?: number
+          error?: string | null
+          fetched_at?: string
+          ok?: boolean
+          source_id: string
+          strategy?: string | null
+        }
+        Update: {
+          count?: number
+          error?: string | null
+          fetched_at?: string
+          ok?: boolean
+          source_id?: string
+          strategy?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
