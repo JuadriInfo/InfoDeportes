@@ -23,15 +23,15 @@ export const SOURCES: Source[] = [
   { id: "elespanol", name: "El Español", category: "Nacionales", feed: "https://www.elespanol.com/rss/", site: "https://www.elespanol.com" },
   
   { id: "20minutos", name: "20 Minutos", category: "Nacionales", feed: "https://www.20minutos.es/rss/", site: "https://www.20minutos.es" },
-  { id: "elperiodico", name: "El Periódico", category: "Nacionales", feed: "https://www.elperiodico.com/es/rss/rss_portada.xml", site: "https://www.elperiodico.com" },
+  { id: "elperiodico", name: "El Periódico", category: "Nacionales", feed: "https://news.google.com/rss/search?q=site%3Aelperiodico.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.elperiodico.com" },
   { id: "lavanguardia", name: "La Vanguardia", category: "Nacionales", feed: "https://www.lavanguardia.com/rss/home.xml", site: "https://www.lavanguardia.com" },
   { id: "eldiario", name: "elDiario.es", category: "Nacionales", feed: "https://www.eldiario.es/rss/", site: "https://www.eldiario.es" },
-  { id: "publico", name: "Público", category: "Nacionales", feed: "https://www.publico.es/rss/", site: "https://www.publico.es" },
+  { id: "publico", name: "Público", category: "Nacionales", feed: "https://news.google.com/rss/search?q=site%3Apublico.es&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.publico.es" },
   // Internacionales
   { id: "bbc", name: "BBC Mundo", category: "Internacionales", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", site: "https://www.bbc.com/mundo" },
   { id: "aljazeera", name: "Al Jazeera", category: "Internacionales", feed: "https://www.aljazeera.com/xml/rss/all.xml", site: "https://www.aljazeera.com" },
   { id: "france24", name: "France 24", category: "Internacionales", feed: "https://www.france24.com/es/rss", site: "https://www.france24.com/es" },
-  { id: "dw", name: "DW Español", category: "Internacionales", feed: "https://rss.dw.com/rdf/rss-es-all", site: "https://www.dw.com/es" },
+  { id: "dw", name: "DW Español", category: "Internacionales", feed: "https://rss.dw.com/rdf/rss-sp-all", site: "https://www.dw.com/es" },
   { id: "descifrando", name: "Descifrando la Guerra", category: "Internacionales", feed: "https://www.descifrandolaguerra.es/feed/", site: "https://www.descifrandolaguerra.es" },
   { id: "rt", name: "RT en Español", category: "Internacionales", feed: "https://actualidad.rt.com/rss", site: "https://actualidad.rt.com" },
   { id: "sputnik", name: "Sputnik", category: "Internacionales", feed: "https://sputniknews.lat/export/rss2/archive/index.xml", site: "https://sputniknews.lat" },

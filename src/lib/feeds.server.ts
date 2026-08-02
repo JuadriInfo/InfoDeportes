@@ -57,6 +57,10 @@ export function extractItems(sourceId: string, xml: string): Article[] {
   if (channel) items.push(...asArray(channel.item));
   const feed = doc?.feed;
   if (feed) items.push(...asArray(feed.entry));
+  // Feeds RDF/RSS 1.0 (p. ej. DW): los <item> cuelgan de la raíz rdf:RDF.
+  const rdf = doc?.["rdf:RDF"] ?? doc?.RDF;
+  if (rdf) items.push(...asArray(rdf.item));
+
 
   const out: Article[] = [];
   for (let idx = 0; idx < Math.min(items.length, 20); idx++) {
@@ -117,15 +121,24 @@ const STRATEGIES: StrategyDef[] = [
 ];
 
 
-// Cabeceras de navegador real reutilizadas en todas las peticiones.
+// Cabeceras de navegador real reutilizadas en todas las peticiones: sin un
+// User-Agent creíble varios medios (El Español, Público, DW...) rechazan la
+// petición automática con 403 o devuelven una página de bloqueo.
 const BROWSER_HEADERS: Record<string, string> = {
   "user-agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   accept:
     "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, application/json;q=0.9, text/html;q=0.8, */*;q=0.7",
   "accept-language": "es-ES,es;q=0.9,en;q=0.8",
   "cache-control": "no-cache",
   pragma: "no-cache",
+  "sec-ch-ua": '"Chromium";v="120", "Google Chrome";v="120", "Not?A_Brand";v="24"',
+  "sec-ch-ua-mobile": "?0",
+  "sec-ch-ua-platform": '"Windows"',
+  "sec-fetch-dest": "empty",
+  "sec-fetch-mode": "cors",
+  "sec-fetch-site": "none",
+  "upgrade-insecure-requests": "1",
 };
 
 export interface FeedResult {
