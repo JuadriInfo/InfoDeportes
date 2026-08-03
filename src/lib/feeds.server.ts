@@ -128,18 +128,33 @@ const BROWSER_HEADERS: Record<string, string> = {
   "user-agent":
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   accept:
-    "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, application/json;q=0.9, text/html;q=0.8, */*;q=0.7",
-  "accept-language": "es-ES,es;q=0.9,en;q=0.8",
+    "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "accept-language": "es-ES,es;q=0.9",
   "cache-control": "no-cache",
   pragma: "no-cache",
   "sec-ch-ua": '"Chromium";v="120", "Google Chrome";v="120", "Not?A_Brand";v="24"',
   "sec-ch-ua-mobile": "?0",
   "sec-ch-ua-platform": '"Windows"',
-  "sec-fetch-dest": "empty",
-  "sec-fetch-mode": "cors",
-  "sec-fetch-site": "none",
+  "sec-fetch-dest": "document",
+  "sec-fetch-mode": "navigate",
+  "sec-fetch-site": "same-origin",
+  "sec-fetch-user": "?1",
   "upgrade-insecure-requests": "1",
 };
+
+// Referer del propio medio: varios WAF exigen que la petición parezca venir de
+// la portada del sitio. Sólo se envía en la descarga directa (no en proxies).
+function headersFor(strategy: Strategy, site: string): Record<string, string> {
+  if (strategy !== "direct") return BROWSER_HEADERS;
+  let origin = site;
+  try {
+    origin = new URL(site).origin + "/";
+  } catch {
+    // Si el sitio no es una URL válida, se usa tal cual.
+  }
+  return { ...BROWSER_HEADERS, referer: origin, origin: origin.replace(/\/$/, "") };
+}
+
 
 export interface FeedResult {
   sourceId: string;
