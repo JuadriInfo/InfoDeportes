@@ -258,7 +258,11 @@ function extractFromJson(sourceId: string, raw: string): Article[] {
   return out;
 }
 
-export async function fetchFeed(sourceId: string, force = false): Promise<FeedResult> {
+export async function fetchFeed(
+  sourceId: string,
+  force = false,
+  conditional: ConditionalInfo = {},
+): Promise<FeedResult> {
   const src = findSource(sourceId);
   const base: FeedResult = {
     sourceId,
@@ -273,12 +277,30 @@ export async function fetchFeed(sourceId: string, force = false): Promise<FeedRe
   let lastError = "Sin respuesta";
   for (const strategy of STRATEGIES) {
     try {
-      const res = await fetch(strategy.url(src.feed), {
-        headers: headersFor(strategy.id, src.site),
+      const headers: Record<string, string> = headersFor(strategy.id, src.site);
+      // Petición condicional: si el feed no cambió, el medio responde 304.
+      if (strategy.id === "direct" && !force) {
+        if (conditional.etag) headers["if-none-match"] = conditional.etag;
+        if (conditional.lastModified)
+          headers["if-modified-since"] = conditional.lastModified;
+      }
+      const res = await fetchWithBackoff(strategy.url(src.feed), {
+        headers,
         cache: "no-store",
         redirect: "follow",
         signal: AbortSignal.timeout(force ? 15_000 : 12_000),
       });
+      if (res.status === 304) {
+        return {
+          ...base,
+          ok: true,
+          strategy: strategy.id,
+          notModified: true,
+          etag: conditional.etag ?? null,
+          lastModified: conditional.lastModified ?? null,
+          fetchedAt: Date.now(),
+        };
+      }
       if (!res.ok) {
         lastError = `HTTP ${res.status}`;
         console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) → ${lastError}`);
@@ -308,6 +330,8 @@ export async function fetchFeed(sourceId: string, force = false): Promise<FeedRe
         strategy: strategy.id,
         error: null,
         fetchedAt: Date.now(),
+        etag: res.headers.get("etag"),
+        lastModified: res.headers.get("last-modified"),
       };
     } catch (e) {
       lastError =
