@@ -11,9 +11,36 @@ export interface IngestResult {
   fetchedAt: number;
 }
 
+// Caché: no se vuelve a descargar una fuente que se refrescó con éxito hace
+// menos de este tiempo (evita ráfagas y bloqueos por parte de los medios).
+const FRESH_MS = 12 * 60 * 1000;
+
+async function cachedStatus(sourceId: string): Promise<IngestResult | null> {
+  const { data } = await supabaseAdmin
+    .from("feed_sources_status")
+    .select("source_id, ok, count, strategy, error, fetched_at")
+    .eq("source_id", sourceId)
+    .maybeSingle();
+  if (!data || !data.ok) return null;
+  const fetchedAt = new Date(String(data.fetched_at)).getTime();
+  if (Date.now() - fetchedAt > FRESH_MS) return null;
+  return {
+    sourceId,
+    ok: true,
+    count: Number(data.count ?? 0),
+    strategy: (data.strategy as string | null) ?? null,
+    error: null,
+    fetchedAt,
+  };
+}
+
 // Descarga un feed y guarda sus artículos en la tabla interna.
 export async function ingestSource(sourceId: string, force = false): Promise<IngestResult> {
   const src = findSource(sourceId);
+  if (!force) {
+    const cached = await cachedStatus(sourceId);
+    if (cached) return cached;
+  }
   const result = await fetchFeed(sourceId, force);
 
   if (result.ok && result.articles.length > 0) {
