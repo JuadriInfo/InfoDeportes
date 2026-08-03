@@ -163,6 +163,61 @@ export interface FeedResult {
   strategy: Strategy | null;
   error: string | null;
   fetchedAt: number;
+  notModified?: boolean;
+  etag?: string | null;
+  lastModified?: string | null;
+}
+
+export interface ConditionalInfo {
+  etag?: string | null;
+  lastModified?: string | null;
+}
+
+// --- Control de ritmo por dominio -------------------------------------------
+// Cada medio se consulta como mucho una vez cada MIN_GAP_MS; si llegan varias
+// peticiones seguidas al mismo dominio, se espacian en cola.
+const MIN_GAP_MS = 1500;
+const lastHitByHost = new Map<string, number>();
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function throttle(url: string): Promise<void> {
+  const host = hostOf(url);
+  const now = Date.now();
+  const last = lastHitByHost.get(host) ?? 0;
+  const wait = last + MIN_GAP_MS - now;
+  lastHitByHost.set(host, Math.max(now, last + MIN_GAP_MS));
+  if (wait > 0) await sleep(wait);
+}
+
+// Reintentos con espera exponencial (0,6s → 1,2s → 2,4s) ante fallos temporales.
+async function fetchWithBackoff(
+  url: string,
+  init: RequestInit,
+  attempts = 3,
+): Promise<Response> {
+  let lastErr: unknown = null;
+  for (let i = 0; i < attempts; i++) {
+    if (i > 0) await sleep(600 * 2 ** (i - 1));
+    await throttle(url);
+    try {
+      const res = await fetch(url, init);
+      // 429/5xx: merece la pena reintentar; el resto se devuelve tal cual.
+      if ((res.status === 429 || res.status >= 500) && i < attempts - 1) continue;
+      return res;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr ?? new Error("Sin respuesta");
 }
 
 function looksLikeFeed(body: string): boolean {
