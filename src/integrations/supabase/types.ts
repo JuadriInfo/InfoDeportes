@@ -57,7 +57,9 @@ export type Database = {
         Row: {
           count: number
           error: string | null
+          etag: string | null
           fetched_at: string
+          last_modified: string | null
           ok: boolean
           source_id: string
           strategy: string | null
@@ -65,7 +67,9 @@ export type Database = {
         Insert: {
           count?: number
           error?: string | null
+          etag?: string | null
           fetched_at?: string
+          last_modified?: string | null
           ok?: boolean
           source_id: string
           strategy?: string | null
@@ -73,7 +77,9 @@ export type Database = {
         Update: {
           count?: number
           error?: string | null
+          etag?: string | null
           fetched_at?: string
+          last_modified?: string | null
           ok?: boolean
           source_id?: string
           strategy?: string | null

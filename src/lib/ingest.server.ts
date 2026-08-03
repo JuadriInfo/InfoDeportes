@@ -15,35 +15,56 @@ export interface IngestResult {
 // menos de este tiempo (evita ráfagas y bloqueos por parte de los medios).
 const FRESH_MS = 12 * 60 * 1000;
 
-async function cachedStatus(sourceId: string): Promise<IngestResult | null> {
+interface StatusRow {
+  ok: boolean;
+  count: number;
+  strategy: string | null;
+  etag: string | null;
+  lastModified: string | null;
+  fetchedAt: number;
+}
+
+async function readStatus(sourceId: string): Promise<StatusRow | null> {
   const { data } = await supabaseAdmin
     .from("feed_sources_status")
-    .select("source_id, ok, count, strategy, error, fetched_at")
+    .select("ok, count, strategy, etag, last_modified, fetched_at")
     .eq("source_id", sourceId)
     .maybeSingle();
-  if (!data || !data.ok) return null;
-  const fetchedAt = new Date(String(data.fetched_at)).getTime();
-  if (Date.now() - fetchedAt > FRESH_MS) return null;
+  if (!data) return null;
+  const row = data as Record<string, unknown>;
   return {
-    sourceId,
-    ok: true,
-    count: Number(data.count ?? 0),
-    strategy: (data.strategy as string | null) ?? null,
-    error: null,
-    fetchedAt,
+    ok: Boolean(row["ok"]),
+    count: Number(row["count"] ?? 0),
+    strategy: (row["strategy"] as string | null) ?? null,
+    etag: (row["etag"] as string | null) ?? null,
+    lastModified: (row["last_modified"] as string | null) ?? null,
+    fetchedAt: new Date(String(row["fetched_at"])).getTime(),
   };
 }
 
 // Descarga un feed y guarda sus artículos en la tabla interna.
 export async function ingestSource(sourceId: string, force = false): Promise<IngestResult> {
   const src = findSource(sourceId);
-  if (!force) {
-    const cached = await cachedStatus(sourceId);
-    if (cached) return cached;
+  const prev = await readStatus(sourceId);
+  if (!force && prev?.ok && Date.now() - prev.fetchedAt <= FRESH_MS) {
+    return {
+      sourceId,
+      ok: true,
+      count: prev.count,
+      strategy: prev.strategy,
+      error: null,
+      fetchedAt: prev.fetchedAt,
+    };
   }
-  const result = await fetchFeed(sourceId, force);
 
-  if (result.ok && result.articles.length > 0) {
+  const result = await fetchFeed(sourceId, force, {
+    etag: prev?.etag ?? null,
+    lastModified: prev?.lastModified ?? null,
+  });
+
+  let stored = result.notModified ? (prev?.count ?? 0) : result.articles.length;
+
+  if (result.ok && !result.notModified && result.articles.length > 0) {
     const rows = result.articles
       .filter((a) => a.url)
       .map((a) => ({
@@ -56,18 +77,33 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
         image: a.image ?? null,
         published_at: new Date(a.publishedAt).toISOString(),
       }));
-    // Deduplicado por URL dentro del propio lote.
-    const unique = Array.from(new Map(rows.map((r) => [r.url, r])).values());
-    const { error } = await supabaseAdmin
+    // Deduplicado 1: por URL dentro del propio lote.
+    let unique = Array.from(new Map(rows.map((r) => [r.url, r])).values());
+
+    // Deduplicado 2: descarta las URLs ya guardadas en la base de datos.
+    const { data: existing } = await supabaseAdmin
       .from("articles")
-      .upsert(unique, { onConflict: "url" });
-    if (error) console.warn(`[InfoFiltro] guardado "${sourceId}" falló:`, error.message);
+      .select("url")
+      .in(
+        "url",
+        unique.map((r) => r.url),
+      );
+    const known = new Set((existing ?? []).map((r) => String(r.url)));
+    unique = unique.filter((r) => !known.has(r.url));
+
+    if (unique.length > 0) {
+      const { error } = await supabaseAdmin
+        .from("articles")
+        .upsert(unique, { onConflict: "url", ignoreDuplicates: true });
+      if (error) console.warn(`[InfoFiltro] guardado "${sourceId}" falló:`, error.message);
+    }
+    stored = result.articles.length;
   }
 
   const status: IngestResult = {
     sourceId,
     ok: result.ok,
-    count: result.articles.length,
+    count: stored,
     strategy: result.strategy,
     error: result.error,
     fetchedAt: Date.now(),
@@ -80,6 +116,8 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
       count: status.count,
       strategy: status.strategy,
       error: status.error,
+      etag: result.etag ?? prev?.etag ?? null,
+      last_modified: result.lastModified ?? prev?.lastModified ?? null,
       fetched_at: new Date(status.fetchedAt).toISOString(),
     },
     { onConflict: "source_id" },

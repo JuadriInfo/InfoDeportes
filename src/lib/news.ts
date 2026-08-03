@@ -19,7 +19,7 @@ export const SOURCES: Source[] = [
   { id: "elpais", name: "El País", category: "Nacionales", feed: "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", site: "https://elpais.com" },
   { id: "elmundo", name: "El Mundo", category: "Nacionales", feed: "https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml", site: "https://www.elmundo.es" },
   { id: "abc", name: "ABC", category: "Nacionales", feed: "https://www.abc.es/rss/feeds/abc_EspanaEspana.xml", site: "https://www.abc.es" },
-  { id: "larazon", name: "La Razón", category: "Nacionales", feed: "https://www.larazon.es/rss/", site: "https://www.larazon.es" },
+  
   { id: "elespanol", name: "El Español", category: "Nacionales", feed: "https://www.elespanol.com/rss/", site: "https://www.elespanol.com" },
   
   { id: "20minutos", name: "20 Minutos", category: "Nacionales", feed: "https://www.20minutos.es/rss/", site: "https://www.20minutos.es" },
