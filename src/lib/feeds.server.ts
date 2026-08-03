@@ -219,7 +219,7 @@ export async function fetchFeed(sourceId: string, force = false): Promise<FeedRe
   for (const strategy of STRATEGIES) {
     try {
       const res = await fetch(strategy.url(src.feed), {
-        headers: BROWSER_HEADERS,
+        headers: headersFor(strategy.id, src.site),
         cache: "no-store",
         redirect: "follow",
         signal: AbortSignal.timeout(force ? 15_000 : 12_000),
