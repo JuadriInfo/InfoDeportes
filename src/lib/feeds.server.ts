@@ -145,9 +145,7 @@ export function extractItems(sourceId: string, xml: string): Article[] {
         textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
         textOf(it.guid) ||
         "";
-      const enc = it.enclosure?.["@_url"];
-      const media = it["media:content"]?.["@_url"] ?? it["media:thumbnail"]?.["@_url"];
-      const image = enc || media || firstImage(desc);
+      const image = pickImage(it, desc);
       const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
       out.push({
         id: `${sourceId}-${idx}-${publishedAt}`,
@@ -156,7 +154,7 @@ export function extractItems(sourceId: string, xml: string): Article[] {
         summary: stripHtml(desc).slice(0, 320),
         publishedAt,
         url: typeof link === "string" ? link : String(link),
-        image: typeof image === "string" ? image : undefined,
+        image,
       });
     } catch {
       // Ítem corrupto: se ignora sin romper el resto del feed.
