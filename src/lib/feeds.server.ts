@@ -94,12 +94,18 @@ export function extractItems(sourceId: string, xml: string): Article[] {
   return out;
 }
 
-export type Strategy = "direct" | "rss2json" | "proxy-allorigins";
+export type Strategy =
+  | "direct"
+  | "rss2json"
+  | "proxy-allorigins"
+  | "proxy-corsproxy"
+  | "proxy-codetabs"
+  | "proxy-thingproxy";
 
-// Carga limpia: primero la petición estándar directa al feed (el servidor no
-// tiene restricciones CORS), luego el conversor libre rss2json y, como último
-// recurso, un único proxy público. Sin proxies agresivos (jina/codetabs) que
-// devolvían 403 en cadena.
+// Cadena anti-bloqueo genérica: se aplica igual a TODAS las fuentes (actuales
+// y futuras). Primero la descarga directa; si el medio bloquea (403/429/WAF),
+// se reintenta a través de varios intermediarios públicos de confianza hasta
+// obtener un feed válido.
 interface StrategyDef {
   id: Strategy;
   kind: "json" | "xml";
@@ -109,16 +115,32 @@ interface StrategyDef {
 const STRATEGIES: StrategyDef[] = [
   { id: "direct", kind: "xml", url: (f) => f },
   {
+    id: "proxy-allorigins",
+    kind: "xml",
+    url: (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}`,
+  },
+  {
+    id: "proxy-corsproxy",
+    kind: "xml",
+    url: (f) => `https://corsproxy.io/?url=${encodeURIComponent(f)}`,
+  },
+  {
     id: "rss2json",
     kind: "json",
     url: (f) => `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f)}`,
   },
   {
-    id: "proxy-allorigins",
+    id: "proxy-codetabs",
     kind: "xml",
-    url: (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}`,
+    url: (f) => `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(f)}`,
+  },
+  {
+    id: "proxy-thingproxy",
+    kind: "xml",
+    url: (f) => `https://api.cors.lol/?url=${encodeURIComponent(f)}`,
   },
 ];
+
 
 
 // Cabeceras de navegador real reutilizadas en todas las peticiones: sin un
