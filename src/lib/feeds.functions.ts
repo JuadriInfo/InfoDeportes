@@ -66,7 +66,7 @@ export const getArticles = createServerFn({ method: "GET" })
 
 export const getSourcesStatus = createServerFn({ method: "GET" })
   .inputValidator((data) =>
-    z.object({ sourceIds: z.array(z.string()).min(1).max(40) }).parse(data),
+    z.object({ sourceIds: z.array(z.string()).max(40) }).parse(data),
   )
   .handler(async ({ data }) => {
     const { validIds } = await import("./feeds.server");
