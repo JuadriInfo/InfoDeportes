@@ -122,6 +122,46 @@ function parseDate(v: unknown): number {
   return isNaN(t) ? Date.now() : t;
 }
 
+// Selecciona la mejor imagen disponible del ítem: se recorren todos los
+// candidatos (media:content, media:group, enclosure, thumbnails, HTML) y se
+// escoge el de mayor anchura declarada; después se sube su calidad.
+function pickImage(it: any, desc: string): string | undefined {
+  const candidates: Array<{ url: string; width: number }> = [];
+  const push = (node: any) => {
+    if (!node) return;
+    if (typeof node === "string") {
+      candidates.push({ url: node, width: 0 });
+      return;
+    }
+    const url = node["@_url"] ?? node["@_href"] ?? node["#text"];
+    if (typeof url !== "string" || !url.startsWith("http")) return;
+    const type = String(node["@_type"] ?? node["@_medium"] ?? "");
+    if (type && !/image|photo/i.test(type)) return;
+    candidates.push({ url, width: Number(node["@_width"] ?? 0) || 0 });
+  };
+
+  const group = it["media:group"];
+  for (const g of asArray(group)) {
+    asArray(g?.["media:content"]).forEach(push);
+    asArray(g?.["media:thumbnail"]).forEach(push);
+  }
+  asArray(it["media:content"]).forEach(push);
+  asArray(it["media:thumbnail"]).forEach(push);
+  asArray(it.enclosure).forEach(push);
+  asArray(it["itunes:image"]).forEach(push);
+  asArray(it["image"]).forEach(push);
+  asArray(it["content"]).forEach((c: any) => {
+    if (c && typeof c === "object" && /image/i.test(String(c["@_type"] ?? ""))) push(c);
+  });
+
+  const valid = candidates.filter(
+    (c) => c.url.startsWith("http") && !/\.(mp4|mp3|m4a|pdf)(\?|$)/i.test(c.url),
+  );
+  valid.sort((a, b) => b.width - a.width);
+  const best = valid[0]?.url ?? firstImage(desc) ?? firstImage(textOf(it["content:encoded"]));
+  return upgradeImage(best);
+}
+
 export function extractItems(sourceId: string, xml: string): Article[] {
   const doc = parser.parse(xml) as Record<string, any>;
   const items: any[] = [];
