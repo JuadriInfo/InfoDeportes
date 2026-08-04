@@ -53,15 +53,16 @@ export const getArticles = createServerFn({ method: "GET" })
       ({ data: rows } = await read());
     }
 
+    const { decodeEntities, upgradeImage } = await import("./feeds.server");
     return (rows ?? [])
       .map((r) => ({
         id: String(r.id),
         sourceId: String(r.source_id),
-        title: String(r.title),
-        summary: String(r.summary ?? ""),
+        title: decodeEntities(String(r.title)),
+        summary: decodeEntities(String(r.summary ?? "")),
         publishedAt: new Date(String(r.published_at)).getTime(),
         url: String(r.url),
-        image: (r.image as string | null) ?? undefined,
+        image: upgradeImage((r.image as string | null) ?? undefined),
       }))
       // Orden cronológico estricto global: sin bloques por periódico.
       .sort((a, b) => b.publishedAt - a.publishedAt);
