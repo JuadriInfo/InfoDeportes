@@ -53,15 +53,18 @@ export const getArticles = createServerFn({ method: "GET" })
       ({ data: rows } = await read());
     }
 
-    return (rows ?? []).map((r) => ({
-      id: String(r.id),
-      sourceId: String(r.source_id),
-      title: String(r.title),
-      summary: String(r.summary ?? ""),
-      publishedAt: new Date(String(r.published_at)).getTime(),
-      url: String(r.url),
-      image: (r.image as string | null) ?? undefined,
-    }));
+    return (rows ?? [])
+      .map((r) => ({
+        id: String(r.id),
+        sourceId: String(r.source_id),
+        title: String(r.title),
+        summary: String(r.summary ?? ""),
+        publishedAt: new Date(String(r.published_at)).getTime(),
+        url: String(r.url),
+        image: (r.image as string | null) ?? undefined,
+      }))
+      // Orden cronológico estricto global: sin bloques por periódico.
+      .sort((a, b) => b.publishedAt - a.publishedAt);
   });
 
 export const getSourcesStatus = createServerFn({ method: "GET" })
