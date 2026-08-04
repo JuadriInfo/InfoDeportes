@@ -7,26 +7,98 @@ const parser = new XMLParser({
   trimValues: true,
 });
 
+// Entidades HTML con nombre más frecuentes en feeds españoles/árabes.
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+  hellip: "…", mdash: "—", ndash: "–", laquo: "«", raquo: "»",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bull: "•",
+  deg: "°", euro: "€", pound: "£", middot: "·", eacute: "é",
+  aacute: "á", iacute: "í", oacute: "ó", uacute: "ú", ntilde: "ñ",
+  Ntilde: "Ñ", uuml: "ü", Aacute: "Á", Eacute: "É", Iacute: "Í",
+  Oacute: "Ó", Uacute: "Ú", ccedil: "ç", iquest: "¿", iexcl: "¡",
+  trade: "™", copy: "©", reg: "®", shy: "", zwnj: "", lrm: "", rlm: "",
+};
+
+// Decodifica entidades numéricas (&#233; / &#xE9;) y con nombre. Se aplica
+// varias veces porque algunos medios (Al Jazeera, agencias) doble-codifican.
+function decodeEntities(input: string): string {
+  let out = input;
+  for (let i = 0; i < 3; i++) {
+    const before = out;
+    out = out
+      .replace(/&#x([0-9a-f]+);?/gi, (_m, h: string) =>
+        String.fromCodePoint(parseInt(h, 16)),
+      )
+      .replace(/&#(\d+);?/g, (_m, d: string) => String.fromCodePoint(Number(d)))
+      .replace(/&([a-z][a-z0-9]{1,10});/gi, (m, name: string) =>
+        name in NAMED_ENTITIES ? NAMED_ENTITIES[name]! : m,
+      );
+    if (out === before) break;
+  }
+  return out
+    // Restos de mojibake y caracteres de control invisibles.
+    .replace(/\u00a0/g, " ")
+    .replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, "")
+    .replace(/â€™/g, "’")
+    .replace(/â€œ/g, "“")
+    .replace(/â€\u009d/g, "”")
+    .replace(/â€“/g, "–")
+    .replace(/â€”/g, "—")
+    .replace(/Â/g, "");
+}
+
 function stripHtml(input: string): string {
-  return input
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  return decodeEntities(
+    input
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<[^>]+>/g, " "),
+  )
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function firstImage(html: string | undefined): string | undefined {
   if (!html) return undefined;
-  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return m?.[1];
+  const m =
+    html.match(/<img[^>]+(?:data-src|data-original|src)=["']([^"']+)["']/i) ??
+    html.match(/https?:\/\/[^\s"'<>]+\.(?:jpe?g|png|webp|avif)/i);
+  return m ? (m[1] ?? m[0]) : undefined;
 }
+
+// Sube la calidad de las miniaturas: muchos medios (Europa Press, 20minutos,
+// La Vanguardia...) publican en el RSS una versión reducida de la foto real.
+export function upgradeImage(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  let out = url.trim().replace(/^http:\/\//i, "https://");
+  try {
+    const u = new URL(out);
+    // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (original)
+    u.pathname = u.pathname.replace(
+      /(fotonoticia_\d+)(?:_\d+)*(\.(?:jpe?g|png|webp))$/i,
+      "$1_1200$2",
+    );
+    // Recortes por ruta tipo /640x360/ o /thumb/300/
+    u.pathname = u.pathname.replace(/\/\d{2,4}x\d{2,4}\//g, "/1200x675/");
+    // Parámetros de redimensionado con valores pequeños.
+    for (const p of ["w", "width", "maxwidth", "mw"]) {
+      const v = Number(u.searchParams.get(p));
+      if (v && v < 1000) u.searchParams.set(p, "1200");
+    }
+    for (const p of ["h", "height", "maxheight"]) {
+      if (u.searchParams.has(p)) u.searchParams.delete(p);
+    }
+    for (const p of ["q", "quality"]) {
+      const v = Number(u.searchParams.get(p));
+      if (v && v < 80) u.searchParams.set(p, "85");
+    }
+    out = u.toString();
+  } catch {
+    // URL relativa o inválida: se devuelve tal cual.
+  }
+  return out;
+}
+
 
 function asArray<T>(v: T | T[] | undefined): T[] {
   if (v == null) return [];
