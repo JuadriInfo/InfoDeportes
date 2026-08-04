@@ -7,26 +7,98 @@ const parser = new XMLParser({
   trimValues: true,
 });
 
+// Entidades HTML con nombre más frecuentes en feeds españoles/árabes.
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+  hellip: "…", mdash: "—", ndash: "–", laquo: "«", raquo: "»",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", bull: "•",
+  deg: "°", euro: "€", pound: "£", middot: "·", eacute: "é",
+  aacute: "á", iacute: "í", oacute: "ó", uacute: "ú", ntilde: "ñ",
+  Ntilde: "Ñ", uuml: "ü", Aacute: "Á", Eacute: "É", Iacute: "Í",
+  Oacute: "Ó", Uacute: "Ú", ccedil: "ç", iquest: "¿", iexcl: "¡",
+  trade: "™", copy: "©", reg: "®", shy: "", zwnj: "", lrm: "", rlm: "",
+};
+
+// Decodifica entidades numéricas (&#233; / &#xE9;) y con nombre. Se aplica
+// varias veces porque algunos medios (Al Jazeera, agencias) doble-codifican.
+export function decodeEntities(input: string): string {
+  let out = input;
+  for (let i = 0; i < 3; i++) {
+    const before = out;
+    out = out
+      .replace(/&#x([0-9a-f]+);?/gi, (_m, h: string) =>
+        String.fromCodePoint(parseInt(h, 16)),
+      )
+      .replace(/&#(\d+);?/g, (_m, d: string) => String.fromCodePoint(Number(d)))
+      .replace(/&([a-z][a-z0-9]{1,10});/gi, (m, name: string) =>
+        name in NAMED_ENTITIES ? NAMED_ENTITIES[name]! : m,
+      );
+    if (out === before) break;
+  }
+  return out
+    // Restos de mojibake y caracteres de control invisibles.
+    .replace(/\u00a0/g, " ")
+    .replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, "")
+    .replace(/â€™/g, "’")
+    .replace(/â€œ/g, "“")
+    .replace(/â€\u009d/g, "”")
+    .replace(/â€“/g, "–")
+    .replace(/â€”/g, "—")
+    .replace(/Â/g, "");
+}
+
 function stripHtml(input: string): string {
-  return input
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  return decodeEntities(
+    input
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<[^>]+>/g, " "),
+  )
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function firstImage(html: string | undefined): string | undefined {
   if (!html) return undefined;
-  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return m?.[1];
+  const m =
+    html.match(/<img[^>]+(?:data-src|data-original|src)=["']([^"']+)["']/i) ??
+    html.match(/https?:\/\/[^\s"'<>]+\.(?:jpe?g|png|webp|avif)/i);
+  return m ? (m[1] ?? m[0]) : undefined;
 }
+
+// Sube la calidad de las miniaturas: muchos medios (Europa Press, 20minutos,
+// La Vanguardia...) publican en el RSS una versión reducida de la foto real.
+export function upgradeImage(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  let out = url.trim().replace(/^http:\/\//i, "https://");
+  try {
+    const u = new URL(out);
+    // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (original)
+    u.pathname = u.pathname.replace(
+      /(fotonoticia_\d+)(?:_\d+)*(\.(?:jpe?g|png|webp))$/i,
+      "$1_1200$2",
+    );
+    // Recortes por ruta tipo /640x360/ o /thumb/300/
+    u.pathname = u.pathname.replace(/\/\d{2,4}x\d{2,4}\//g, "/1200x675/");
+    // Parámetros de redimensionado con valores pequeños.
+    for (const p of ["w", "width", "maxwidth", "mw"]) {
+      const v = Number(u.searchParams.get(p));
+      if (v && v < 1000) u.searchParams.set(p, "1200");
+    }
+    for (const p of ["h", "height", "maxheight"]) {
+      if (u.searchParams.has(p)) u.searchParams.delete(p);
+    }
+    for (const p of ["q", "quality"]) {
+      const v = Number(u.searchParams.get(p));
+      if (v && v < 80) u.searchParams.set(p, "85");
+    }
+    out = u.toString();
+  } catch {
+    // URL relativa o inválida: se devuelve tal cual.
+  }
+  return out;
+}
+
 
 function asArray<T>(v: T | T[] | undefined): T[] {
   if (v == null) return [];
@@ -48,6 +120,46 @@ function parseDate(v: unknown): number {
   const s = textOf(v);
   const t = Date.parse(s);
   return isNaN(t) ? Date.now() : t;
+}
+
+// Selecciona la mejor imagen disponible del ítem: se recorren todos los
+// candidatos (media:content, media:group, enclosure, thumbnails, HTML) y se
+// escoge el de mayor anchura declarada; después se sube su calidad.
+function pickImage(it: any, desc: string): string | undefined {
+  const candidates: Array<{ url: string; width: number }> = [];
+  const push = (node: any) => {
+    if (!node) return;
+    if (typeof node === "string") {
+      candidates.push({ url: node, width: 0 });
+      return;
+    }
+    const url = node["@_url"] ?? node["@_href"] ?? node["#text"];
+    if (typeof url !== "string" || !url.startsWith("http")) return;
+    const type = String(node["@_type"] ?? node["@_medium"] ?? "");
+    if (type && !/image|photo/i.test(type)) return;
+    candidates.push({ url, width: Number(node["@_width"] ?? 0) || 0 });
+  };
+
+  const group = it["media:group"];
+  for (const g of asArray(group)) {
+    asArray(g?.["media:content"]).forEach(push);
+    asArray(g?.["media:thumbnail"]).forEach(push);
+  }
+  asArray(it["media:content"]).forEach(push);
+  asArray(it["media:thumbnail"]).forEach(push);
+  asArray(it.enclosure).forEach(push);
+  asArray(it["itunes:image"]).forEach(push);
+  asArray(it["image"]).forEach(push);
+  asArray(it["content"]).forEach((c: any) => {
+    if (c && typeof c === "object" && /image/i.test(String(c["@_type"] ?? ""))) push(c);
+  });
+
+  const valid = candidates.filter(
+    (c) => c.url.startsWith("http") && !/\.(mp4|mp3|m4a|pdf)(\?|$)/i.test(c.url),
+  );
+  valid.sort((a, b) => b.width - a.width);
+  const best = valid[0]?.url ?? firstImage(desc) ?? firstImage(textOf(it["content:encoded"]));
+  return upgradeImage(best);
 }
 
 export function extractItems(sourceId: string, xml: string): Article[] {
@@ -73,9 +185,7 @@ export function extractItems(sourceId: string, xml: string): Article[] {
         textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
         textOf(it.guid) ||
         "";
-      const enc = it.enclosure?.["@_url"];
-      const media = it["media:content"]?.["@_url"] ?? it["media:thumbnail"]?.["@_url"];
-      const image = enc || media || firstImage(desc);
+      const image = pickImage(it, desc);
       const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
       out.push({
         id: `${sourceId}-${idx}-${publishedAt}`,
@@ -84,7 +194,7 @@ export function extractItems(sourceId: string, xml: string): Article[] {
         summary: stripHtml(desc).slice(0, 320),
         publishedAt,
         url: typeof link === "string" ? link : String(link),
-        image: typeof image === "string" ? image : undefined,
+        image,
       });
     } catch {
       // Ítem corrupto: se ignora sin romper el resto del feed.
@@ -268,10 +378,11 @@ function extractFromJson(sourceId: string, raw: string): Article[] {
         summary: stripHtml(desc).slice(0, 320),
         publishedAt,
         url: String(it.link ?? ""),
-        image:
+        image: upgradeImage(
           (typeof it.thumbnail === "string" && it.thumbnail) ||
-          (typeof it.enclosure?.link === "string" && it.enclosure.link) ||
-          firstImage(desc),
+            (typeof it.enclosure?.link === "string" && it.enclosure.link) ||
+            firstImage(desc),
+        ),
       });
     } catch {
       // Ítem corrupto: se ignora sin romper el resto del feed.
