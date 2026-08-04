@@ -182,15 +182,18 @@ function InfoFiltro() {
 
   const visibleArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return articles.filter((a) => {
-      if (activeSource !== "all" && a.sourceId !== activeSource) return false;
-      if (q) {
-        const src = findSource(a.sourceId);
-        const hay = `${a.title} ${a.summary} ${src?.name ?? ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    return articles
+      .filter((a) => {
+        if (activeSource !== "all" && a.sourceId !== activeSource) return false;
+        if (q) {
+          const src = findSource(a.sourceId);
+          const hay = `${a.title} ${a.summary} ${src?.name ?? ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      // Mezcla total de medios, orden estricto por fecha real (más reciente primero).
+      .sort((a, b) => b.publishedAt - a.publishedAt);
   }, [articles, activeSource, query]);
 
   const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
