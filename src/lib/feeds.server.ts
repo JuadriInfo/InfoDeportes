@@ -378,10 +378,11 @@ function extractFromJson(sourceId: string, raw: string): Article[] {
         summary: stripHtml(desc).slice(0, 320),
         publishedAt,
         url: String(it.link ?? ""),
-        image:
+        image: upgradeImage(
           (typeof it.thumbnail === "string" && it.thumbnail) ||
-          (typeof it.enclosure?.link === "string" && it.enclosure.link) ||
-          firstImage(desc),
+            (typeof it.enclosure?.link === "string" && it.enclosure.link) ||
+            firstImage(desc),
+        ),
       });
     } catch {
       // Ítem corrupto: se ignora sin romper el resto del feed.
