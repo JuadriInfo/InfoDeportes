@@ -21,7 +21,7 @@ const NAMED_ENTITIES: Record<string, string> = {
 
 // Decodifica entidades numéricas (&#233; / &#xE9;) y con nombre. Se aplica
 // varias veces porque algunos medios (Al Jazeera, agencias) doble-codifican.
-function decodeEntities(input: string): string {
+export function decodeEntities(input: string): string {
   let out = input;
   for (let i = 0; i < 3; i++) {
     const before = out;
