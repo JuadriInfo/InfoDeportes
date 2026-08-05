@@ -7,6 +7,8 @@ import {
   X,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Search,
   Play,
   Pause,
@@ -23,12 +25,22 @@ import {
   type Episode,
   type PodcastCategory,
 } from "@/lib/podcasts";
-import { getEpisodes } from "@/lib/podcasts.functions";
+import { getEpisodes, getCustomEpisodes } from "@/lib/podcasts.functions";
 import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { rememberSection } from "@/lib/section";
+import { fetchWeather, type Weather } from "@/lib/weather";
+import { WeatherWidget } from "@/components/weather-widget";
+import { CustomSourcesPanel } from "@/components/custom-sources-panel";
+import {
+  CUSTOM_CATEGORY_LABEL,
+  CUSTOM_PODCAST_KEY,
+  loadCustom,
+  saveCustom,
+  type CustomSource,
+} from "@/lib/custom-sources";
 
 
 export const Route = createFileRoute("/podcasts")({
