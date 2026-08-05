@@ -283,6 +283,7 @@ function PodcastsPage() {
                 <EpisodeCard
                   key={ep.id}
                   episode={ep}
+                  sourceName={nameOf(ep.podcastId)}
                   active={playing?.id === ep.id}
                   onPlay={() => {
                     // No se reinicia si ya está sonando: el reproductor conserva
