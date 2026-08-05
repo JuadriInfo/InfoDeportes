@@ -429,59 +429,84 @@ function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => vo
   const pct = duration > 0 ? (current / duration) * 100 : 0;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-        <button
-          onClick={toggle}
-          aria-label={playing ? "Pausar" : "Reproducir"}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-brand text-accent-brand-foreground"
-        >
-          {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-xs font-semibold">{episode.title}</div>
-          <div className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">
-            {pod?.name}
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/97 backdrop-blur-md">
+      <div className="mx-auto max-w-2xl px-5 pb-6 pt-4">
+        <div className="mb-3 flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase tracking-wide text-accent-brand">
+              {sourceName}
+            </div>
+            <h3 className="mt-1 line-clamp-3 text-base font-bold leading-snug">
+              {episode.title}
+            </h3>
+            <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              {timeAgo(episode.publishedAt)}
+              {formatDuration(episode.duration) && ` · ${formatDuration(episode.duration)}`}
+            </div>
           </div>
-          <div className="mt-1.5 flex items-center gap-2">
-            <span className="w-9 shrink-0 text-[10px] tabular-nums text-muted-foreground">
-              {fmtTime(current)}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={duration || 0}
-              step={0.5}
-              value={current}
-              aria-label="Progreso"
-              onInput={(e) => {
-                const v = Number(e.currentTarget.value);
-                setCurrent(v);
-                if (ref.current) ref.current.currentTime = v;
-              }}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setCurrent(v);
-                if (ref.current) ref.current.currentTime = v;
-              }}
-              className="h-2 flex-1 cursor-pointer touch-none appearance-none rounded-full bg-muted [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:shadow"
-              style={{
-                background: `linear-gradient(to right, var(--accent-brand) ${pct}%, var(--muted) ${pct}%)`,
-              }}
-
-            />
-            <span className="w-9 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
-              {fmtTime(duration)}
-            </span>
-          </div>
+          <button
+            onClick={onClose}
+            aria-label="Cerrar reproductor"
+            className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
-        <button
-          onClick={onClose}
-          aria-label="Cerrar reproductor"
-          className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted"
-        >
-          <X className="h-4 w-4" />
-        </button>
+
+        <div className="mb-3 flex items-center justify-center gap-6">
+          <button
+            onClick={() => skip(-10)}
+            aria-label="Retroceder 10 segundos"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            onClick={toggle}
+            aria-label={playing ? "Pausar" : "Reproducir"}
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-brand text-accent-brand-foreground"
+          >
+            {playing ? <Pause className="h-7 w-7" /> : <Play className="h-7 w-7" />}
+          </button>
+          <button
+            onClick={() => skip(10)}
+            aria-label="Avanzar 10 segundos"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[11px] tabular-nums text-muted-foreground">
+            {fmtTime(current)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={duration || 0}
+            step={0.5}
+            value={current}
+            aria-label="Progreso"
+            onInput={(e) => {
+              const v = Number(e.currentTarget.value);
+              setCurrent(v);
+              if (ref.current) ref.current.currentTime = v;
+            }}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setCurrent(v);
+              if (ref.current) ref.current.currentTime = v;
+            }}
+            className="h-2.5 flex-1 cursor-pointer touch-none appearance-none rounded-full bg-muted [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:shadow"
+            style={{
+              background: `linear-gradient(to right, var(--accent-brand) ${pct}%, var(--muted) ${pct}%)`,
+            }}
+          />
+          <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
+            {fmtTime(duration)}
+          </span>
+        </div>
       </div>
       <audio
         ref={ref}
