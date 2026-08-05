@@ -31,8 +31,22 @@ import {
   type Category,
   type Article,
 } from "@/lib/news";
-import { getArticles, getSourcesStatus, retrySource } from "@/lib/feeds.functions";
-import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
+import {
+  getArticles,
+  getSourcesStatus,
+  retrySource,
+  getCustomArticles,
+} from "@/lib/feeds.functions";
+import {
+  CUSTOM_CATEGORY_LABEL,
+  CUSTOM_NEWS_KEY,
+  loadCustom,
+  saveCustom,
+  type CustomSource,
+} from "@/lib/custom-sources";
+import { CustomSourcesPanel } from "@/components/custom-sources-panel";
+import { fetchWeather, type Weather } from "@/lib/weather";
+import { WeatherWidget } from "@/components/weather-widget";
 import { useTranslatedArticles } from "@/lib/translate";
 import { lastSection, rememberSection } from "@/lib/section";
 import { requestAlertPermission, useCriticalAlerts } from "@/lib/alerts";
@@ -114,9 +128,11 @@ function useSettings() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        // Descarta ids de fuentes eliminadas.
+        // Descarta ids de fuentes eliminadas (las propias del usuario se
+        // reconocen por el prefijo "custom:").
         const valid = (Array.isArray(parsed) ? parsed : []).filter((id: unknown) =>
-          typeof id === "string" && SOURCES.some((s) => s.id === id),
+          typeof id === "string" &&
+          (id.startsWith("custom:") || SOURCES.some((s) => s.id === id)),
         );
         setSelected(new Set(valid as string[]));
       }
@@ -202,7 +218,36 @@ function InfoFiltro() {
     fetchWeather().then(setWeather).catch(() => setWeather(null));
   }, []);
 
-  const sourceIds = useMemo(() => [...selected].sort(), [selected]);
+  // Fuentes que el usuario ha añadido a mano (sólo en este dispositivo).
+  const [custom, setCustom] = useState<CustomSource[]>([]);
+  const [customReady, setCustomReady] = useState(false);
+  useEffect(() => {
+    setCustom(loadCustom(CUSTOM_NEWS_KEY));
+    setCustomReady(true);
+  }, []);
+  useEffect(() => {
+    if (!customReady) return;
+    saveCustom(CUSTOM_NEWS_KEY, custom);
+  }, [custom, customReady]);
+
+  const sourceIds = useMemo(
+    () => [...selected].filter((id) => !id.startsWith("custom:")).sort(),
+    [selected],
+  );
+  const customFeeds = useMemo(
+    () =>
+      custom
+        .filter((c) => selected.has(c.id))
+        .map((c) => ({ id: c.id, name: c.name, url: c.url })),
+    [custom, selected],
+  );
+  const customName = useMemo(
+    () => new Map(custom.map((c) => [c.id, c.name])),
+    [custom],
+  );
+  const nameOf = (sourceId: string) =>
+    findSource(sourceId)?.name ?? customName.get(sourceId) ?? "Fuente";
+
   const fetchFn = useServerFn(getArticles);
   const articlesQuery = useQuery({
     queryKey: ["articles", sourceIds],
@@ -212,7 +257,19 @@ function InfoFiltro() {
     refetchOnWindowFocus: false,
   });
 
-  const rawArticles: Article[] = useMemo(() => articlesQuery.data ?? [], [articlesQuery.data]);
+  const customFn = useServerFn(getCustomArticles);
+  const customQuery = useQuery({
+    queryKey: ["custom-articles", customFeeds.map((f) => f.id)],
+    queryFn: () => customFn({ data: { feeds: customFeeds } }) as Promise<Article[]>,
+    enabled: ready && customFeeds.length > 0,
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  const rawArticles: Article[] = useMemo(
+    () => [...(articlesQuery.data ?? []), ...(customQuery.data ?? [])],
+    [articlesQuery.data, customQuery.data],
+  );
   const articles = useTranslatedArticles(rawArticles, translate);
 
   // Vigilancia en segundo plano de avisos de máxima urgencia.
@@ -226,15 +283,14 @@ function InfoFiltro() {
       .filter((a) => {
         if (activeSource !== "all" && a.sourceId !== activeSource) return false;
         if (q) {
-          const src = findSource(a.sourceId);
-          const hay = `${a.title} ${a.summary} ${src?.name ?? ""}`.toLowerCase();
+          const hay = `${a.title} ${a.summary} ${nameOf(a.sourceId)}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       })
       // Mezcla total de medios, orden estricto por fecha real (más reciente primero).
       .sort((a, b) => b.publishedAt - a.publishedAt);
-  }, [articles, activeSource, query]);
+  }, [articles, activeSource, query, customName]);
 
   const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -252,27 +308,30 @@ function InfoFiltro() {
       <div className="mx-auto max-w-2xl px-4 pb-24">
         {/* Sticky header */}
         <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
-          <header className="mb-3 flex items-center justify-between gap-2">
-            <h1 className="truncate text-2xl font-black tracking-tight">
+          <header className="mb-3 flex items-start justify-between gap-2">
+            <h1 className="truncate pt-1 text-3xl font-black tracking-tight">
               <span className="text-white">Info</span>
               <span className="text-accent-brand">Filtro</span>
             </h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <Link
-                to="/podcasts"
-                onClick={() => rememberSection("podcasts")}
-                className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-              >
-                Ir a Podcasts
-              </Link>
-              <button
-                onClick={() => setShowConfig(true)}
-                aria-label="Configuración"
-                className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-              >
-                <Settings2 className="h-4 w-4" />
-                <span className="hidden sm:inline">Configuración</span>
-              </button>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <WeatherWidget weather={weather} />
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  to="/podcasts"
+                  onClick={() => rememberSection("podcasts")}
+                  className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+                >
+                  Ir a Podcasts
+                </Link>
+                <button
+                  onClick={() => setShowConfig(true)}
+                  aria-label="Configuración"
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+                >
+                  <Settings2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Configuración</span>
+                </button>
+              </div>
             </div>
           </header>
 
@@ -308,7 +367,6 @@ function InfoFiltro() {
                 </button>
               )}
             </div>
-            <WeatherWidget weather={weather} />
           </div>
 
         </div>
@@ -328,7 +386,7 @@ function InfoFiltro() {
         ) : (
           <ul className="space-y-3">
             {visibleArticles.map((a) => (
-              <ArticleCard key={a.id} article={a} />
+              <ArticleCard key={a.id} article={a} sourceName={nameOf(a.sourceId)} />
             ))}
           </ul>
         )}
@@ -347,7 +405,8 @@ function InfoFiltro() {
           setNotif={setNotif}
           notifDenied={notifDenied}
           setNotifDenied={setNotifDenied}
-
+          custom={custom}
+          setCustom={setCustom}
           translate={translate}
           setTranslate={setTranslate}
           onClose={() => setShowConfig(false)}
@@ -369,8 +428,13 @@ function InfoFiltro() {
   );
 }
 
-function ArticleCard({ article }: { article: Article }) {
-  const src = findSource(article.sourceId);
+function ArticleCard({
+  article,
+  sourceName,
+}: {
+  article: Article;
+  sourceName: string;
+}) {
   const hasImage = !!article.image;
   const [imgFailed, setImgFailed] = useState(false);
   const showImage = hasImage && !imgFailed;
@@ -403,22 +467,22 @@ function ArticleCard({ article }: { article: Article }) {
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
           <span className="absolute left-3 top-3 rounded-md bg-background/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-brand backdrop-blur">
-            {src?.name}
+            {sourceName}
           </span>
         </div>
       )}
       <div className="p-4">
         {!showImage && (
           <div className="mb-2 inline-flex rounded-md bg-accent-brand/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-brand">
-            {src?.name ?? "Fuente"}
+            {sourceName}
           </div>
         )}
         <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           <span>{timeAgo(article.publishedAt)}</span>
-          {showImage && src && (
+          {showImage && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="text-accent-brand">{src.name}</span>
+              <span className="text-accent-brand">{sourceName}</span>
             </>
           )}
         </div>
@@ -474,29 +538,6 @@ function LoadingState() {
 
 
 
-function WeatherWidget({ weather }: { weather: Weather | null }) {
-  if (!weather) {
-    return (
-      <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-        <MapPin className="h-3.5 w-3.5" />
-        <span>Ubicación…</span>
-      </div>
-    );
-  }
-  return (
-    <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2">
-      <span className="text-xl leading-none">{weatherIcon(weather.code)}</span>
-      <div className="min-w-0 leading-tight">
-        <div className="text-sm font-bold">{weather.temp}°</div>
-        <div className="max-w-[110px] truncate text-[10px] uppercase tracking-wide text-muted-foreground">
-          {weather.city}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
 function EmptyState({ onConfigure }: { onConfigure: () => void }) {
   return (
     <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
@@ -522,6 +563,8 @@ function ConfigSheet({
   setNotif,
   notifDenied,
   setNotifDenied,
+  custom,
+  setCustom,
   translate,
   setTranslate,
   onClose,
@@ -536,13 +579,15 @@ function ConfigSheet({
   setNotif: (v: boolean) => void;
   notifDenied: boolean;
   setNotifDenied: (v: boolean) => void;
+  custom: CustomSource[];
+  setCustom: (list: CustomSource[]) => void;
   translate: boolean;
   setTranslate: (v: boolean) => void;
   onClose: () => void;
 }) {
 
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
-  const [openCat, setOpenCat] = useState<Category | null>(null);
+  const [openCat, setOpenCat] = useState<Category | "custom" | null>(null);
 
   const toggle = (id: string) => {
     const next = new Set(local);
@@ -700,7 +745,7 @@ function ConfigSheet({
           </section>
 
           {/* Estado y diagnóstico */}
-          <SourceDiagnostics ids={[...local]} />
+          <SourceDiagnostics ids={[...local].filter((id) => !id.startsWith("custom:"))} />
 
           {/* Fuentes */}
           <section>
@@ -774,6 +819,37 @@ function ConfigSheet({
                   </div>
                 );
               })}
+
+              {/* Fuentes propias del usuario */}
+              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                <button
+                  onClick={() => setOpenCat(openCat === "custom" ? null : "custom")}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left"
+                  aria-expanded={openCat === "custom"}
+                >
+                  <div>
+                    <div className="text-sm font-bold">{CUSTOM_CATEGORY_LABEL}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {custom.filter((c) => local.has(c.id)).length} de {custom.length} activadas
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={
+                      "h-4 w-4 text-muted-foreground transition-transform " +
+                      (openCat === "custom" ? "rotate-180" : "")
+                    }
+                  />
+                </button>
+                {openCat === "custom" && (
+                  <CustomSourcesPanel
+                    items={custom}
+                    setItems={setCustom}
+                    selectedIds={local}
+                    onToggle={toggle}
+                    kind="news"
+                  />
+                )}
+              </div>
             </div>
           </section>
         </div>

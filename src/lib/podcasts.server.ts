@@ -47,6 +47,17 @@ function clean(input: string): string {
 export async function fetchEpisodes(podcastId: string, limit = 20): Promise<Episode[]> {
   const pod = findPodcast(podcastId);
   if (!pod) return [];
+  return fetchEpisodesFrom(podcastId, pod.feed, pod.name, limit);
+}
+
+export async function fetchEpisodesFrom(
+  podcastId: string,
+  feedUrl: string,
+  name: string,
+  limit = 20,
+): Promise<Episode[]> {
+  const pod = { feed: feedUrl, name };
+
 
   let xml = "";
   for (const build of URLS) {

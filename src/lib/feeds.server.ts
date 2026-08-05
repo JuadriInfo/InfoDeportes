@@ -162,6 +162,22 @@ function pickImage(it: any, desc: string): string | undefined {
   return upgradeImage(best);
 }
 
+// Descarta ítems que no son noticias reales: pantallas de acceso, muros de
+// pago, promociones de suscripción o entradas vacías (típico de Público).
+const JUNK_URL = /\/(login|iniciar-sesion|registro|register|signin|sign-in|suscr[ií]bete|suscripcion|suscripciones|subscribe|subscription|paywall|newsletter|aviso-legal|politica-de-privacidad|cookies)(\/|\?|$)/i;
+const JUNK_TITLE =
+  /^(inicia(r)? sesi[oó]n|acceso|reg[ií]strate|suscr[ií]bete|hazte socio|hazte suscriptor|newsletter|suscripci[oó]n)\b/i;
+
+export function isJunkItem(title: string, url: string): boolean {
+  const t = title.trim();
+  if (t.length < 12) return true;
+  if (!url || !/^https?:\/\//i.test(url)) return true;
+  if (JUNK_URL.test(url)) return true;
+  if (JUNK_TITLE.test(t)) return true;
+  if (/suscr[ií]|inicia sesi[oó]n|reg[ií]strate gratis/i.test(t) && t.length < 60) return true;
+  return false;
+}
+
 export function extractItems(sourceId: string, xml: string): Article[] {
   const doc = parser.parse(xml) as Record<string, any>;
   const items: any[] = [];
@@ -187,13 +203,16 @@ export function extractItems(sourceId: string, xml: string): Article[] {
         "";
       const image = pickImage(it, desc);
       const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
+      const title = stripHtml(rawTitle);
+      const url = typeof link === "string" ? link : String(link);
+      if (isJunkItem(title, url)) continue;
       out.push({
         id: `${sourceId}-${idx}-${publishedAt}`,
         sourceId,
-        title: stripHtml(rawTitle),
+        title,
         summary: stripHtml(desc).slice(0, 320),
         publishedAt,
-        url: typeof link === "string" ? link : String(link),
+        url,
         image,
       });
     } catch {
@@ -307,9 +326,14 @@ export interface ConditionalInfo {
 
 // --- Control de ritmo por dominio -------------------------------------------
 // Cada medio se consulta como mucho una vez cada MIN_GAP_MS; si llegan varias
-// peticiones seguidas al mismo dominio, se espacian en cola.
-const MIN_GAP_MS = 1500;
+// peticiones seguidas al mismo dominio, se espacian en cola. Varias fuentes
+// (AP, AFP, Kyodo, Público) comparten host (news.google.com), así que este
+// espaciado es lo que evita los HTTP 429 por exceso de peticiones.
+const MIN_GAP_MS = 4000;
 const lastHitByHost = new Map<string, number>();
+// Penalización tras un 429: ese host queda en cuarentena un rato.
+const cooldownUntil = new Map<string, number>();
+const COOLDOWN_MS = 90_000;
 
 function hostOf(url: string): string {
   try {
@@ -321,6 +345,10 @@ function hostOf(url: string): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+export function isCoolingDown(url: string): boolean {
+  return (cooldownUntil.get(hostOf(url)) ?? 0) > Date.now();
+}
+
 async function throttle(url: string): Promise<void> {
   const host = hostOf(url);
   const now = Date.now();
@@ -330,18 +358,27 @@ async function throttle(url: string): Promise<void> {
   if (wait > 0) await sleep(wait);
 }
 
-// Reintentos con espera exponencial (0,6s → 1,2s → 2,4s) ante fallos temporales.
+// Reintentos con espera exponencial (2s → 4s → 8s) ante fallos temporales.
+// Ante un 429 se respeta la cabecera Retry-After si el medio la envía.
 async function fetchWithBackoff(
   url: string,
   init: RequestInit,
   attempts = 3,
 ): Promise<Response> {
   let lastErr: unknown = null;
+  let extraWait = 0;
   for (let i = 0; i < attempts; i++) {
-    if (i > 0) await sleep(600 * 2 ** (i - 1));
+    if (i > 0) await sleep(Math.max(2000 * 2 ** (i - 1), extraWait));
     await throttle(url);
     try {
       const res = await fetch(url, init);
+      if (res.status === 429) {
+        cooldownUntil.set(hostOf(url), Date.now() + COOLDOWN_MS);
+        const retryAfter = Number(res.headers.get("retry-after"));
+        extraWait = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 10_000)
+          : 0;
+      }
       // 429/5xx: merece la pena reintentar; el resto se devuelve tal cual.
       if ((res.status === 429 || res.status >= 500) && i < attempts - 1) continue;
       return res;
@@ -371,13 +408,15 @@ function extractFromJson(sourceId: string, raw: string): Article[] {
       if (!title) return;
       const desc = String(it.description ?? it.content ?? "");
       const publishedAt = parseDate(it.pubDate);
+      const url = String(it.link ?? "");
+      if (isJunkItem(title, url)) return;
       out.push({
         id: `${sourceId}-${idx}-${publishedAt}`,
         sourceId,
         title,
         summary: stripHtml(desc).slice(0, 320),
         publishedAt,
-        url: String(it.link ?? ""),
+        url,
         image: upgradeImage(
           (typeof it.thumbnail === "string" && it.thumbnail) ||
             (typeof it.enclosure?.link === "string" && it.enclosure.link) ||
@@ -397,6 +436,30 @@ export async function fetchFeed(
   conditional: ConditionalInfo = {},
 ): Promise<FeedResult> {
   const src = findSource(sourceId);
+  if (!src) {
+    return {
+      sourceId,
+      ok: false,
+      articles: [],
+      strategy: null,
+      error: "Fuente desconocida",
+      fetchedAt: Date.now(),
+    };
+  }
+  return fetchFeedFrom(sourceId, src.feed, src.site, src.name, force, conditional);
+}
+
+// Motor genérico: sirve tanto para las fuentes base como para las que el
+// usuario añade manualmente desde su móvil.
+export async function fetchFeedFrom(
+  sourceId: string,
+  feedUrl: string,
+  site: string,
+  name: string,
+  force = false,
+  conditional: ConditionalInfo = {},
+): Promise<FeedResult> {
+  const src = { feed: feedUrl, site, name };
   const base: FeedResult = {
     sourceId,
     ok: false,
@@ -405,10 +468,11 @@ export async function fetchFeed(
     error: null,
     fetchedAt: Date.now(),
   };
-  if (!src) return { ...base, error: "Fuente desconocida" };
 
   let lastError = "Sin respuesta";
   for (const strategy of STRATEGIES) {
+    // Si el host acaba de devolver 429, se salta la vía directa y se usa proxy.
+    if (strategy.id === "direct" && isCoolingDown(src.feed) && !force) continue;
     try {
       const headers: Record<string, string> = headersFor(strategy.id, src.site);
       // Petición condicional: si el feed no cambió, el medio responde 304.

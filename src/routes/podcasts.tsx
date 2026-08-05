@@ -7,6 +7,8 @@ import {
   X,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Search,
   Play,
   Pause,
@@ -23,12 +25,22 @@ import {
   type Episode,
   type PodcastCategory,
 } from "@/lib/podcasts";
-import { getEpisodes } from "@/lib/podcasts.functions";
+import { getEpisodes, getCustomEpisodes } from "@/lib/podcasts.functions";
 import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { rememberSection } from "@/lib/section";
+import { fetchWeather, type Weather } from "@/lib/weather";
+import { WeatherWidget } from "@/components/weather-widget";
+import { CustomSourcesPanel } from "@/components/custom-sources-panel";
+import {
+  CUSTOM_CATEGORY_LABEL,
+  CUSTOM_PODCAST_KEY,
+  loadCustom,
+  saveCustom,
+  type CustomSource,
+} from "@/lib/custom-sources";
 
 
 export const Route = createFileRoute("/podcasts")({
@@ -65,14 +77,23 @@ function PodcastsPage() {
   const [query, setQuery] = useState("");
 
 
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [custom, setCustom] = useState<CustomSource[]>([]);
+  const [customReady, setCustomReady] = useState(false);
+
   useEffect(() => {
     rememberSection("podcasts");
+    fetchWeather().then(setWeather).catch(() => setWeather(null));
+    setCustom(loadCustom(CUSTOM_PODCAST_KEY));
+    setCustomReady(true);
     try {
       const raw = localStorage.getItem(PODCAST_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         const valid = (Array.isArray(parsed) ? parsed : []).filter(
-          (id: unknown) => typeof id === "string" && PODCASTS.some((p) => p.id === id),
+          (id: unknown) =>
+            typeof id === "string" &&
+            (id.startsWith("custom:") || PODCASTS.some((p) => p.id === id)),
         );
         setSelected(new Set(valid as string[]));
       }
@@ -87,12 +108,31 @@ function PodcastsPage() {
     } catch {}
   }, [selected, ready]);
 
+  useEffect(() => {
+    if (!customReady) return;
+    saveCustom(CUSTOM_PODCAST_KEY, custom);
+  }, [custom, customReady]);
+
   // Primera vez: se abre la configuración para elegir programas.
   useEffect(() => {
     if (ready && selected.size === 0) setShowConfig(true);
   }, [ready, selected.size]);
 
-  const ids = useMemo(() => [...selected].sort(), [selected]);
+  const ids = useMemo(
+    () => [...selected].filter((id) => !id.startsWith("custom:")).sort(),
+    [selected],
+  );
+  const customFeeds = useMemo(
+    () =>
+      custom
+        .filter((c) => selected.has(c.id))
+        .map((c) => ({ id: c.id, name: c.name, url: c.url })),
+    [custom, selected],
+  );
+  const customName = useMemo(() => new Map(custom.map((c) => [c.id, c.name])), [custom]);
+  const nameOf = (podcastId: string) =>
+    findPodcast(podcastId)?.name ?? customName.get(podcastId) ?? "Podcast";
+
   const fetchFn = useServerFn(getEpisodes);
   const episodesQuery = useQuery({
     queryKey: ["episodes", ids],
@@ -102,9 +142,21 @@ function PodcastsPage() {
     refetchOnWindowFocus: false,
   });
 
+  const customFn = useServerFn(getCustomEpisodes);
+  const customQuery = useQuery({
+    queryKey: ["custom-episodes", customFeeds.map((f) => f.id)],
+    queryFn: () => customFn({ data: { feeds: customFeeds } }) as Promise<Episode[]>,
+    enabled: ready && customFeeds.length > 0,
+    staleTime: 15 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
   const allEpisodes = useMemo(
-    () => (episodesQuery.data ?? []).slice().sort((a, b) => b.publishedAt - a.publishedAt),
-    [episodesQuery.data],
+    () =>
+      [...(episodesQuery.data ?? []), ...(customQuery.data ?? [])].sort(
+        (a, b) => b.publishedAt - a.publishedAt,
+      ),
+    [episodesQuery.data, customQuery.data],
   );
 
   // Por defecto sólo los capítulos más recientes (últimas 48 h). El buscador
@@ -114,7 +166,7 @@ function PodcastsPage() {
     if (needle) {
       return allEpisodes.filter((ep) => {
         const pod = findPodcast(ep.podcastId);
-        return `${ep.title} ${ep.description} ${pod?.name ?? ""} ${pod?.publisher ?? ""}`
+        return `${ep.title} ${ep.description} ${nameOf(ep.podcastId)} ${pod?.publisher ?? ""}`
           .toLowerCase()
           .includes(needle);
       });
@@ -123,7 +175,7 @@ function PodcastsPage() {
     const recent = allEpisodes.filter((ep) => ep.publishedAt >= cutoff);
     // Si ningún programa ha publicado hoy, se muestran los últimos disponibles.
     return recent.length > 0 ? recent : allEpisodes.slice(0, 12);
-  }, [allEpisodes, query]);
+  }, [allEpisodes, query, customName]);
 
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
@@ -137,29 +189,33 @@ function PodcastsPage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-4 pb-40">
         <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
-          <header className="mb-3 flex items-center justify-between gap-2">
-            <h1 className="truncate text-2xl font-black tracking-tight">
+          <header className="mb-3 flex items-start justify-between gap-2">
+            <h1 className="truncate pt-1 text-3xl font-black tracking-tight">
               <span className="text-white">Info</span>
               <span className="text-accent-brand">Filtro</span>
             </h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <Link
-                to="/"
-                onClick={() => rememberSection("news")}
-                className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-              >
-                Ir a Periódicos
-              </Link>
-              <button
-                onClick={() => setShowConfig(true)}
-                aria-label="Configuración"
-                className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-              >
-                <Settings2 className="h-4 w-4" />
-                <span className="hidden sm:inline">Configuración</span>
-              </button>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <WeatherWidget weather={weather} />
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  to="/"
+                  onClick={() => rememberSection("news")}
+                  className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+                >
+                  Ir a Periódicos
+                </Link>
+                <button
+                  onClick={() => setShowConfig(true)}
+                  aria-label="Configuración"
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+                >
+                  <Settings2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Configuración</span>
+                </button>
+              </div>
             </div>
           </header>
+
 
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
@@ -227,6 +283,7 @@ function PodcastsPage() {
                 <EpisodeCard
                   key={ep.id}
                   episode={ep}
+                  sourceName={nameOf(ep.podcastId)}
                   active={playing?.id === ep.id}
                   onPlay={() => {
                     // No se reinicia si ya está sonando: el reproductor conserva
@@ -252,12 +309,20 @@ function PodcastsPage() {
       )}
 
 
-      {playing && <AudioPlayer episode={playing} onClose={() => setPlaying(null)} />}
+      {playing && (
+        <AudioPlayer
+          episode={playing}
+          sourceName={nameOf(playing.podcastId)}
+          onClose={() => setPlaying(null)}
+        />
+      )}
 
       {showConfig && (
         <PodcastConfig
           selected={selected}
           setSelected={setSelected}
+          custom={custom}
+          setCustom={setCustom}
           onClose={() => setShowConfig(false)}
         />
       )}
@@ -267,14 +332,15 @@ function PodcastsPage() {
 
 function EpisodeCard({
   episode,
+  sourceName,
   active,
   onPlay,
 }: {
   episode: Episode;
+  sourceName: string;
   active: boolean;
   onPlay: () => void;
 }) {
-  const pod = findPodcast(episode.podcastId);
   const [imgFailed, setImgFailed] = useState(false);
   const duration = formatDuration(episode.duration);
 
@@ -304,7 +370,7 @@ function EpisodeCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            <span className="text-accent-brand">{pod?.name ?? "Podcast"}</span>
+            <span className="text-accent-brand">{sourceName}</span>
             <span aria-hidden="true">·</span>
             <span>{timeAgo(episode.publishedAt)}</span>
             {duration && (
@@ -324,11 +390,11 @@ function EpisodeCard({
           )}
           <button
             onClick={onPlay}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
+            className="mt-2 inline-flex items-center rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
           >
-            {active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {active ? "En reproducción" : "Escuchar"}
           </button>
+
         </div>
       </div>
     </li>
@@ -342,7 +408,15 @@ function fmtTime(s: number): string {
   return `${m}:${String(sec).padStart(2, "0")}`;
 }
 
-function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => void }) {
+function AudioPlayer({
+  episode,
+  sourceName,
+  onClose,
+}: {
+  episode: Episode;
+  sourceName: string;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -369,63 +443,98 @@ function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => vo
     }
   };
 
-  const pod = findPodcast(episode.podcastId);
+  // Saltos acumulativos de 10 s en ambos sentidos.
+  const skip = (delta: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const max = el.duration || duration || 0;
+    const next = Math.min(Math.max(0, el.currentTime + delta), max || el.currentTime + delta);
+    el.currentTime = next;
+    setCurrent(next);
+  };
+
   const pct = duration > 0 ? (current / duration) * 100 : 0;
 
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-        <button
-          onClick={toggle}
-          aria-label={playing ? "Pausar" : "Reproducir"}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-brand text-accent-brand-foreground"
-        >
-          {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-xs font-semibold">{episode.title}</div>
-          <div className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">
-            {pod?.name}
-          </div>
-          <div className="mt-1.5 flex items-center gap-2">
-            <span className="w-9 shrink-0 text-[10px] tabular-nums text-muted-foreground">
-              {fmtTime(current)}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={duration || 0}
-              step={0.5}
-              value={current}
-              aria-label="Progreso"
-              onInput={(e) => {
-                const v = Number(e.currentTarget.value);
-                setCurrent(v);
-                if (ref.current) ref.current.currentTime = v;
-              }}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setCurrent(v);
-                if (ref.current) ref.current.currentTime = v;
-              }}
-              className="h-2 flex-1 cursor-pointer touch-none appearance-none rounded-full bg-muted [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:shadow"
-              style={{
-                background: `linear-gradient(to right, var(--accent-brand) ${pct}%, var(--muted) ${pct}%)`,
-              }}
 
-            />
-            <span className="w-9 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
-              {fmtTime(duration)}
-            </span>
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/97 backdrop-blur-md">
+      <div className="mx-auto max-w-2xl px-5 pb-6 pt-4">
+        <div className="mb-3 flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold uppercase tracking-wide text-accent-brand">
+              {sourceName}
+            </div>
+            <h3 className="mt-1 line-clamp-3 text-base font-bold leading-snug">
+              {episode.title}
+            </h3>
+            <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              {timeAgo(episode.publishedAt)}
+              {formatDuration(episode.duration) && ` · ${formatDuration(episode.duration)}`}
+            </div>
           </div>
+          <button
+            onClick={onClose}
+            aria-label="Cerrar reproductor"
+            className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
-        <button
-          onClick={onClose}
-          aria-label="Cerrar reproductor"
-          className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted"
-        >
-          <X className="h-4 w-4" />
-        </button>
+
+        <div className="mb-3 flex items-center justify-center gap-6">
+          <button
+            onClick={() => skip(-10)}
+            aria-label="Retroceder 10 segundos"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            onClick={toggle}
+            aria-label={playing ? "Pausar" : "Reproducir"}
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-brand text-accent-brand-foreground"
+          >
+            {playing ? <Pause className="h-7 w-7" /> : <Play className="h-7 w-7" />}
+          </button>
+          <button
+            onClick={() => skip(10)}
+            aria-label="Avanzar 10 segundos"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="w-10 shrink-0 text-[11px] tabular-nums text-muted-foreground">
+            {fmtTime(current)}
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={duration || 0}
+            step={0.5}
+            value={current}
+            aria-label="Progreso"
+            onInput={(e) => {
+              const v = Number(e.currentTarget.value);
+              setCurrent(v);
+              if (ref.current) ref.current.currentTime = v;
+            }}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setCurrent(v);
+              if (ref.current) ref.current.currentTime = v;
+            }}
+            className="h-2.5 flex-1 cursor-pointer touch-none appearance-none rounded-full bg-muted [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:shadow"
+            style={{
+              background: `linear-gradient(to right, var(--accent-brand) ${pct}%, var(--muted) ${pct}%)`,
+            }}
+          />
+          <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
+            {fmtTime(duration)}
+          </span>
+        </div>
       </div>
       <audio
         ref={ref}
@@ -444,14 +553,18 @@ function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => vo
 function PodcastConfig({
   selected,
   setSelected,
+  custom,
+  setCustom,
   onClose,
 }: {
   selected: Set<string>;
   setSelected: (s: Set<string>) => void;
+  custom: CustomSource[];
+  setCustom: (list: CustomSource[]) => void;
   onClose: () => void;
 }) {
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
-  const [openCat, setOpenCat] = useState<PodcastCategory | null>(null);
+  const [openCat, setOpenCat] = useState<PodcastCategory | "custom" | null>(null);
 
   const toggle = (id: string) => {
     const next = new Set(local);
@@ -459,6 +572,15 @@ function PodcastConfig({
     else next.add(id);
     setLocal(next);
   };
+
+  const toggleAll = (cat: PodcastCategory) => {
+    const ids = podcastsByCategory(cat).map((p) => p.id);
+    const allOn = ids.every((id) => local.has(id));
+    const next = new Set(local);
+    ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
+    setLocal(next);
+  };
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center">
@@ -508,37 +630,81 @@ function PodcastConfig({
                   />
                 </button>
                 {open && (
-                  <ul className="border-t border-border">
-                    {inCat.map((p, i) => (
-                      <li
-                        key={p.id}
-                        className={
-                          "flex items-center gap-3 px-4 py-3 " +
-                          (i > 0 ? "border-t border-border" : "")
-                        }
+                  <div className="border-t border-border">
+                    <div className="flex justify-end border-b border-border px-4 py-2">
+                      <button
+                        onClick={() => toggleAll(cat)}
+                        className="text-xs font-semibold text-accent-brand hover:underline"
                       >
-                        <Checkbox
-                          id={`pod-${p.id}`}
-                          checked={local.has(p.id)}
-                          onCheckedChange={() => toggle(p.id)}
-                        />
-                        <label
-                          htmlFor={`pod-${p.id}`}
-                          className="flex-1 cursor-pointer text-sm font-medium"
+                        {inCat.every((p) => local.has(p.id))
+                          ? "Quitar todo"
+                          : "Seleccionar todo"}
+                      </button>
+                    </div>
+                    <ul>
+                      {inCat.map((p, i) => (
+                        <li
+                          key={p.id}
+                          className={
+                            "flex items-center gap-3 px-4 py-3 " +
+                            (i > 0 ? "border-t border-border" : "")
+                          }
                         >
-                          {p.name}
-                          <span className="ml-2 text-[11px] text-muted-foreground">
-                            {p.publisher}
-                          </span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
+                          <Checkbox
+                            id={`pod-${p.id}`}
+                            checked={local.has(p.id)}
+                            onCheckedChange={() => toggle(p.id)}
+                          />
+                          <label
+                            htmlFor={`pod-${p.id}`}
+                            className="flex-1 cursor-pointer text-sm font-medium"
+                          >
+                            {p.name}
+                            <span className="ml-2 text-[11px] text-muted-foreground">
+                              {p.publisher}
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
             );
           })}
+
+          {/* Podcasts añadidos por el usuario */}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <button
+              onClick={() => setOpenCat(openCat === "custom" ? null : "custom")}
+              aria-expanded={openCat === "custom"}
+              className="flex w-full items-center justify-between px-4 py-3 text-left"
+            >
+              <div>
+                <div className="text-sm font-bold">{CUSTOM_CATEGORY_LABEL}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {custom.filter((c) => local.has(c.id)).length} de {custom.length} activados
+                </div>
+              </div>
+              <ChevronDown
+                className={
+                  "h-4 w-4 text-muted-foreground transition-transform " +
+                  (openCat === "custom" ? "rotate-180" : "")
+                }
+              />
+            </button>
+            {openCat === "custom" && (
+              <CustomSourcesPanel
+                items={custom}
+                setItems={setCustom}
+                selectedIds={local}
+                onToggle={toggle}
+                kind="podcast"
+              />
+            )}
+          </div>
         </div>
+
 
         <footer className="sticky bottom-0 border-t border-border bg-background px-5 py-3">
           <Button
