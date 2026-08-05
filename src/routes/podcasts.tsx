@@ -308,12 +308,20 @@ function PodcastsPage() {
       )}
 
 
-      {playing && <AudioPlayer episode={playing} onClose={() => setPlaying(null)} />}
+      {playing && (
+        <AudioPlayer
+          episode={playing}
+          sourceName={nameOf(playing.podcastId)}
+          onClose={() => setPlaying(null)}
+        />
+      )}
 
       {showConfig && (
         <PodcastConfig
           selected={selected}
           setSelected={setSelected}
+          custom={custom}
+          setCustom={setCustom}
           onClose={() => setShowConfig(false)}
         />
       )}
