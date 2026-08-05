@@ -100,10 +100,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Se aplica el tema guardado ANTES del primer pintado: así al navegar entre
+// Periódicos y Podcasts no aparece ningún destello blanco en modo oscuro.
+const THEME_BOOTSTRAP = `(function(){try{
+var t=localStorage.getItem('infofiltro.theme.v1');
+if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+var r=document.documentElement;
+if(t==='dark'){r.classList.add('dark');r.style.colorScheme='dark';}
+else{r.classList.remove('dark');r.style.colorScheme='light';}
+var f=localStorage.getItem('infofiltro.font.v1')||'md';
+r.classList.remove('fs-sm','fs-md','fs-lg');r.classList.add('fs-'+f);
+}catch(e){}})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="es" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
         <HeadContent />
       </head>
       <body>
@@ -113,6 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
     </html>
   );
 }
+
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();

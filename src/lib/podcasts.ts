@@ -1,9 +1,16 @@
-export type PodcastCategory = "Nacionales" | "Internacionales" | "Agencias";
+export type PodcastCategory =
+  | "Nacionales"
+  | "Internacionales"
+  | "Agencias"
+  | "Radio pública"
+  | "Independientes";
 
 export const PODCAST_CATEGORIES: PodcastCategory[] = [
   "Nacionales",
   "Internacionales",
   "Agencias",
+  "Radio pública",
+  "Independientes",
 ];
 
 export interface Podcast {
@@ -43,7 +50,43 @@ export const PODCASTS: Podcast[] = [
     category: "Agencias",
     feed: "https://anchor.fm/s/50f8c1b8/podcast/rss",
   },
+  {
+    id: "efe-noticias-paralelas",
+    name: "Noticias Paralelas",
+    publisher: "Agencia EFE",
+    category: "Agencias",
+    feed: "https://www.spreaker.com/show/5141276/episodes/feed",
+  },
+  {
+    id: "europapress-informa",
+    name: "Europa Press Informa",
+    publisher: "Europa Press",
+    category: "Agencias",
+    feed: "https://feedpress.me/EPandalucia-informa",
+  },
+  {
+    id: "rne-mananas",
+    name: "Las mañanas de RNE",
+    publisher: "RNE · RTVE",
+    category: "Radio pública",
+    feed: "https://api.rtve.es/api/adapter/programas/119312/audios.rss",
+  },
+  {
+    id: "onu-en-minutos",
+    name: "La Gaceta de la ONU (ONU en minutos)",
+    publisher: "Naciones Unidas",
+    category: "Internacionales",
+    feed: "https://news.un.org/es/audio-product/onu-en-minutos/audio-rss.xml",
+  },
+  {
+    id: "canal-red-agitpop",
+    name: "AGITPOP (Canal Red)",
+    publisher: "Canal Red",
+    category: "Independientes",
+    feed: "https://feeds.ivoox.com/feed_fg_f12852488_filtro_1.xml",
+  },
 ];
+
 
 export function podcastsByCategory(cat: PodcastCategory): Podcast[] {
   return PODCASTS.filter((p) => p.category === cat);

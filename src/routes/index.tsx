@@ -36,7 +36,10 @@ import { getArticles, getSourcesStatus, retrySource } from "@/lib/feeds.function
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
 import { useTranslatedArticles } from "@/lib/translate";
 import { lastSection, rememberSection } from "@/lib/section";
+import { requestAlertPermission, useCriticalAlerts } from "@/lib/alerts";
+import { OnOffSwitch } from "@/components/ui/onoff-switch";
 import { Input } from "@/components/ui/input";
+
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -164,15 +167,23 @@ function InfoFiltro() {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [notif, setNotif] = useState<boolean>(false);
 
+  const [notifDenied, setNotifDenied] = useState(false);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(NOTIF_KEY);
-      if (raw != null) setNotif(raw === "1");
+      const granted =
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        Notification.permission === "granted";
+      if (raw != null) setNotif(raw === "1" && granted);
     } catch {}
   }, []);
   useEffect(() => {
     try { localStorage.setItem(NOTIF_KEY, notif ? "1" : "0"); } catch {}
   }, [notif]);
+
+
 
   useEffect(() => {
     if (!ready) return;
@@ -204,6 +215,11 @@ function InfoFiltro() {
 
   const rawArticles: Article[] = useMemo(() => articlesQuery.data ?? [], [articlesQuery.data]);
   const articles = useTranslatedArticles(rawArticles, translate);
+
+  // Vigilancia en segundo plano de avisos de máxima urgencia.
+  useCriticalAlerts(rawArticles, notif);
+
+
 
   const visibleArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -280,12 +296,17 @@ function InfoFiltro() {
             <Link
               to="/podcasts"
               onClick={() => rememberSection("podcasts")}
-              aria-label="Ir a Podcasts"
-              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+              className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
             >
-              <Headphones className="h-4 w-4 text-accent-brand" />
-              <span className="hidden sm:inline">Podcasts</span>
+              Ir a Podcasts
             </Link>
+            <Link
+              to="/verificacion"
+              className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              Verificación
+            </Link>
+
             <button
               onClick={() => setShowConfig(true)}
               aria-label="Configuración"
@@ -329,6 +350,9 @@ function InfoFiltro() {
           setFont={setFont}
           notif={notif}
           setNotif={setNotif}
+          notifDenied={notifDenied}
+          setNotifDenied={setNotifDenied}
+
           translate={translate}
           setTranslate={setTranslate}
           onClose={() => setShowConfig(false)}
@@ -501,6 +525,8 @@ function ConfigSheet({
   setFont,
   notif,
   setNotif,
+  notifDenied,
+  setNotifDenied,
   translate,
   setTranslate,
   onClose,
@@ -513,10 +539,13 @@ function ConfigSheet({
   setFont: (f: FontSize) => void;
   notif: boolean;
   setNotif: (v: boolean) => void;
+  notifDenied: boolean;
+  setNotifDenied: (v: boolean) => void;
   translate: boolean;
   setTranslate: (v: boolean) => void;
   onClose: () => void;
 }) {
+
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
   const [openCat, setOpenCat] = useState<Category | null>(null);
 
@@ -568,29 +597,13 @@ function ConfigSheet({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-sm font-medium">
                     <Languages className="h-4 w-4" />
-                    Traducir noticias extranjeras
+                    Traducción
                   </div>
                   <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                    Traduce al español los titulares y resúmenes de medios que no publican en español (Al Jazeera y similares). Si lo desactivas, se muestran en su idioma original.
+                    Traduce al español los titulares y resúmenes de medios que no publican en español.
                   </p>
                 </div>
-                <button
-                  role="switch"
-                  aria-checked={translate}
-                  aria-label="Traducir noticias extranjeras"
-                  onClick={() => setTranslate(!translate)}
-                  className={
-                    "relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors " +
-                    (translate ? "bg-accent-brand" : "bg-muted")
-                  }
-                >
-                  <span
-                    className={
-                      "absolute top-0.5 h-5 w-5 rounded-full bg-background shadow transition-transform " +
-                      (translate ? "translate-x-5" : "translate-x-0.5")
-                    }
-                  />
-                </button>
+                <OnOffSwitch checked={translate} onChange={setTranslate} label="Traducción" />
               </div>
             </div>
           </section>
@@ -605,31 +618,34 @@ function ConfigSheet({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-sm font-medium">
                     <Bell className="h-4 w-4" />
-                    Solo alertas críticas
+                    Alertas
                   </div>
                   <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                    Únicamente avisos de máxima urgencia (catástrofes, emergencias oficiales, última hora crítica de agencias). Nunca noticias ordinarias.
+                    Recibe notificaciones emergentes en tu móvil solo para avisos de máxima urgencia y alertas críticas.
                   </p>
+                  {notifDenied && (
+                    <p className="mt-1 text-[11px] font-semibold text-destructive">
+                      Tu navegador tiene bloqueadas las notificaciones para esta app.
+                    </p>
+                  )}
                 </div>
-                <button
-                  role="switch"
-                  aria-checked={notif}
-                  onClick={() => setNotif(!notif)}
-                  className={
-                    "relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors " +
-                    (notif ? "bg-accent-brand" : "bg-muted")
-                  }
-                >
-                  <span
-                    className={
-                      "absolute top-0.5 h-5 w-5 rounded-full bg-background shadow transition-transform " +
-                      (notif ? "translate-x-5" : "translate-x-0.5")
+                <OnOffSwitch
+                  checked={notif}
+                  onChange={async (v) => {
+                    if (!v) {
+                      setNotif(false);
+                      return;
                     }
-                  />
-                </button>
+                    const ok = await requestAlertPermission();
+                    setNotifDenied(!ok);
+                    setNotif(ok);
+                  }}
+                  label="Alertas críticas"
+                />
               </div>
             </div>
           </section>
+
 
           {/* Apariencia */}
           <section className="mb-6">

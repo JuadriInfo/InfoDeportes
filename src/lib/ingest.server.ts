@@ -15,6 +15,17 @@ export interface IngestResult {
 // menos de este tiempo (evita ráfagas y bloqueos por parte de los medios).
 const FRESH_MS = 12 * 60 * 1000;
 
+// Día natural (AAAA-MM-DD) en la zona horaria española.
+function madridDay(ts: number): string {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(ts));
+}
+
+
 interface StatusRow {
   ok: boolean;
   count: number;
@@ -62,9 +73,24 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
     lastModified: prev?.lastModified ?? null,
   });
 
+  // Fuentes marcadas como "sólo hoy" (El Confidencial, Público): se descartan
+  // los artículos que no sean del día en curso en España, para que no
+  // arrastren contenido desfasado desde el propio feed.
+  if (src?.todayOnly && result.articles.length > 0) {
+    const today = madridDay(Date.now());
+    let fresh = result.articles.filter((a) => madridDay(a.publishedAt) === today);
+    if (fresh.length === 0) {
+      // Madrugada o feed lento: se admite lo publicado en las últimas 24 h.
+      const cutoff = Date.now() - 86_400_000;
+      fresh = result.articles.filter((a) => a.publishedAt >= cutoff);
+    }
+    result.articles = fresh;
+  }
+
   let stored = result.notModified ? (prev?.count ?? 0) : result.articles.length;
 
   if (result.ok && !result.notModified && result.articles.length > 0) {
+
     const rows = result.articles
       .filter((a) => a.url)
       .map((a) => ({
