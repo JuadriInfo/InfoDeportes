@@ -332,14 +332,15 @@ function PodcastsPage() {
 
 function EpisodeCard({
   episode,
+  sourceName,
   active,
   onPlay,
 }: {
   episode: Episode;
+  sourceName: string;
   active: boolean;
   onPlay: () => void;
 }) {
-  const pod = findPodcast(episode.podcastId);
   const [imgFailed, setImgFailed] = useState(false);
   const duration = formatDuration(episode.duration);
 
