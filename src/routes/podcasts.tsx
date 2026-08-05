@@ -553,14 +553,18 @@ function AudioPlayer({
 function PodcastConfig({
   selected,
   setSelected,
+  custom,
+  setCustom,
   onClose,
 }: {
   selected: Set<string>;
   setSelected: (s: Set<string>) => void;
+  custom: CustomSource[];
+  setCustom: (list: CustomSource[]) => void;
   onClose: () => void;
 }) {
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
-  const [openCat, setOpenCat] = useState<PodcastCategory | null>(null);
+  const [openCat, setOpenCat] = useState<PodcastCategory | "custom" | null>(null);
 
   const toggle = (id: string) => {
     const next = new Set(local);
@@ -568,6 +572,15 @@ function PodcastConfig({
     else next.add(id);
     setLocal(next);
   };
+
+  const toggleAll = (cat: PodcastCategory) => {
+    const ids = podcastsByCategory(cat).map((p) => p.id);
+    const allOn = ids.every((id) => local.has(id));
+    const next = new Set(local);
+    ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
+    setLocal(next);
+  };
+
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center">
