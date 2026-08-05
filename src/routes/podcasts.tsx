@@ -97,7 +97,28 @@ function PodcastsPage() {
     refetchOnWindowFocus: false,
   });
 
-  const episodes = episodesQuery.data ?? [];
+  const allEpisodes = useMemo(
+    () => (episodesQuery.data ?? []).slice().sort((a, b) => b.publishedAt - a.publishedAt),
+    [episodesQuery.data],
+  );
+
+  // Por defecto sólo los capítulos más recientes (últimas 48 h). El buscador
+  // permite recuperar episodios anteriores.
+  const episodes = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (needle) {
+      return allEpisodes.filter((ep) => {
+        const pod = findPodcast(ep.podcastId);
+        return `${ep.title} ${ep.description} ${pod?.name ?? ""} ${pod?.publisher ?? ""}`
+          .toLowerCase()
+          .includes(needle);
+      });
+    }
+    const cutoff = Date.now() - 48 * 3600_000;
+    const recent = allEpisodes.filter((ep) => ep.publishedAt >= cutoff);
+    // Si ningún programa ha publicado hoy, se muestran los últimos disponibles.
+    return recent.length > 0 ? recent : allEpisodes.slice(0, 12);
+  }, [allEpisodes, query]);
 
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
@@ -116,6 +137,44 @@ function PodcastsPage() {
               <Headphones className="h-6 w-6 text-accent-brand" />
               <span>Podcasts</span>
             </h1>
+            <Link
+              to="/"
+              onClick={() => rememberSection("news")}
+              className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-bold hover:border-accent-brand/40"
+            >
+              Ir a Periódicos
+            </Link>
+          </header>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") {
+                    setQuery("");
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder=""
+                aria-label="Buscar episodios"
+                enterKeyHint="search"
+                className="h-11 rounded-2xl border-border bg-card pl-9 pr-10 text-sm"
+              />
+              {query && (
+                <button
+                  onClick={() => setQuery("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-muted"
+                  aria-label="Limpiar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
             <button
               onClick={() => setShowConfig(true)}
               aria-label="Configurar podcasts"
@@ -124,16 +183,7 @@ function PodcastsPage() {
               <Settings2 className="h-4 w-4" />
               <span className="hidden sm:inline">Ajustes</span>
             </button>
-          </header>
-
-          <Link
-            to="/"
-            onClick={() => rememberSection("news")}
-            className="inline-flex h-10 items-center gap-2 rounded-2xl border border-border bg-card px-4 text-xs font-bold hover:border-accent-brand/40"
-          >
-            <Newspaper className="h-4 w-4 text-accent-brand" />
-            Ir a Periódicos
-          </Link>
+          </div>
         </div>
 
         <div className="pt-4">
@@ -159,7 +209,9 @@ function PodcastsPage() {
             </ul>
           ) : episodes.length === 0 ? (
             <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-              No se pudieron cargar los episodios. Inténtalo de nuevo en unos minutos.
+              {query
+                ? "Sin resultados para tu búsqueda."
+                : "No se pudieron cargar los episodios. Inténtalo de nuevo en unos minutos."}
             </div>
           ) : (
             <ul className="space-y-3">
@@ -168,7 +220,11 @@ function PodcastsPage() {
                   key={ep.id}
                   episode={ep}
                   active={playing?.id === ep.id}
-                  onPlay={() => setPlaying(playing?.id === ep.id ? null : ep)}
+                  onPlay={() => {
+                    // No se reinicia si ya está sonando: el reproductor conserva
+                    // la posición exacta al pausar y reanudar.
+                    if (playing?.id !== ep.id) setPlaying(ep);
+                  }}
                 />
               ))}
             </ul>
@@ -186,6 +242,7 @@ function PodcastsPage() {
           Ir a inicio
         </button>
       )}
+
 
       {playing && <AudioPlayer episode={playing} onClose={() => setPlaying(null)} />}
 
