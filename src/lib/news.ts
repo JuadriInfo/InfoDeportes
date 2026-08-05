@@ -12,7 +12,10 @@ export interface Source {
   category: Category;
   feed: string;
   site: string;
+  /** Idioma original del medio. Si no es "es", puede traducirse. */
+  lang?: string;
 }
+
 
 export const SOURCES: Source[] = [
   // Nacionales
