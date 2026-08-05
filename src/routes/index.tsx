@@ -36,7 +36,10 @@ import { getArticles, getSourcesStatus, retrySource } from "@/lib/feeds.function
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
 import { useTranslatedArticles } from "@/lib/translate";
 import { lastSection, rememberSection } from "@/lib/section";
+import { requestAlertPermission, useCriticalAlerts } from "@/lib/alerts";
+import { OnOffSwitch } from "@/components/ui/onoff-switch";
 import { Input } from "@/components/ui/input";
+
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -506,6 +509,8 @@ function ConfigSheet({
   setFont,
   notif,
   setNotif,
+  notifDenied,
+  setNotifDenied,
   translate,
   setTranslate,
   onClose,
@@ -518,10 +523,13 @@ function ConfigSheet({
   setFont: (f: FontSize) => void;
   notif: boolean;
   setNotif: (v: boolean) => void;
+  notifDenied: boolean;
+  setNotifDenied: (v: boolean) => void;
   translate: boolean;
   setTranslate: (v: boolean) => void;
   onClose: () => void;
 }) {
+
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
   const [openCat, setOpenCat] = useState<Category | null>(null);
 
