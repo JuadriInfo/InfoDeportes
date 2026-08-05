@@ -55,8 +55,16 @@ export const SOURCES: Source[] = [
   { id: "descifrando", name: "Descifrando la Guerra", category: "Internacionales", feed: "https://www.descifrandolaguerra.es/feed/", site: "https://www.descifrandolaguerra.es" },
   { id: "rt", name: "RT en Español", category: "Internacionales", feed: "https://actualidad.rt.com/rss", site: "https://actualidad.rt.com" },
   { id: "sputnik", name: "Sputnik", category: "Internacionales", feed: "https://sputniknews.lat/export/rss2/archive/index.xml", site: "https://sputniknews.lat" },
+  { id: "cnn", name: "CNN", category: "Internacionales", feed: "https://rss.cnn.com/rss/edition.rss", site: "https://edition.cnn.com", lang: "en" },
+  { id: "nyt", name: "The New York Times", category: "Internacionales", feed: "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", site: "https://www.nytimes.com", lang: "en" },
   // Agencias
   { id: "europapress", name: "Europa Press", category: "Agencias", feed: "https://www.europapress.es/rss/rss.aspx", site: "https://www.europapress.es" },
+  { id: "ap", name: "Associated Press (AP)", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Aapnews.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://apnews.com" },
+  { id: "afp", name: "Agence France-Presse (AFP)", category: "Agencias", feed: "https://news.google.com/rss/search?q=AFP+when%3A1d&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.afp.com/es", todayOnly: true },
+  { id: "kyodo", name: "Kyodo News", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Akyodonews.net&hl=es&gl=ES&ceid=ES%3Aes", site: "https://english.kyodonews.net" },
+  { id: "yonhap", name: "Yonhap News Agency", category: "Agencias", feed: "https://sp.yna.co.kr/RSS/news.xml", site: "https://sp.yna.co.kr" },
+  { id: "agenciabrasil", name: "Agencia Brasil", category: "Agencias", feed: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", site: "https://agenciabrasil.ebc.com.br", lang: "pt" },
+
   // Verificación / Fact-checking
   { id: "maldita", name: "Maldita.es", category: "Verificación", feed: "https://maldita.es/feed", site: "https://maldita.es" },
   { id: "newtral", name: "Newtral", category: "Verificación", feed: "https://www.newtral.es/feed/", site: "https://www.newtral.es" },
