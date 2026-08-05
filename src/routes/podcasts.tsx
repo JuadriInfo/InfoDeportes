@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,7 +26,7 @@ import { getEpisodes } from "@/lib/podcasts.functions";
 import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SECTION_KEY } from "@/lib/section";
+import { rememberSection } from "@/lib/section";
 
 export const Route = createFileRoute("/podcasts")({
   head: () => ({
@@ -55,15 +55,14 @@ export const Route = createFileRoute("/podcasts")({
 const PODCAST_KEY = "infofiltro.podcasts.v1";
 
 function PodcastsPage() {
-  const navigate = useNavigate();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
   const [playing, setPlaying] = useState<Episode | null>(null);
 
   useEffect(() => {
+    rememberSection("podcasts");
     try {
-      localStorage.setItem(SECTION_KEY, "podcasts");
       const raw = localStorage.getItem(PODCAST_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -129,12 +128,7 @@ function PodcastsPage() {
 
           <Link
             to="/"
-            onClick={() => {
-              try {
-                localStorage.setItem(SECTION_KEY, "news");
-              } catch {}
-              void navigate;
-            }}
+            onClick={() => rememberSection("news")}
             className="inline-flex h-10 items-center gap-2 rounded-2xl border border-border bg-card px-4 text-xs font-bold hover:border-accent-brand/40"
           >
             <Newspaper className="h-4 w-4 text-accent-brand" />
