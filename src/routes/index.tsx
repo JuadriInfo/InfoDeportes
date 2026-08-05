@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -20,6 +20,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Activity,
+  Headphones,
+  Languages,
 } from "lucide-react";
 import {
   SOURCES,
@@ -32,6 +34,8 @@ import {
 } from "@/lib/news";
 import { getArticles, getSourcesStatus, retrySource } from "@/lib/feeds.functions";
 import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
+import { useTranslatedArticles } from "@/lib/translate";
+import { lastSection, rememberSection } from "@/lib/section";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -74,6 +78,7 @@ const LEGACY_KEYS = [
 const THEME_KEY = "infofiltro.theme.v1";
 const FONT_KEY = "infofiltro.font.v1";
 const NOTIF_KEY = "infofiltro.notif.v1";
+const TRANSLATE_KEY = "infofiltro.translate.v1";
 
 type Theme = "light" | "dark";
 type FontSize = "sm" | "md" | "lg";
@@ -93,6 +98,7 @@ function useSettings() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [theme, setTheme] = useState<Theme>("dark");
   const [font, setFont] = useState<FontSize>("md");
+  const [translate, setTranslate] = useState(true);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -119,6 +125,8 @@ function useSettings() {
       const f = (localStorage.getItem(FONT_KEY) as FontSize | null) ?? "md";
       setFont(f);
       applyFont(f);
+      const tr = localStorage.getItem(TRANSLATE_KEY);
+      if (tr != null) setTranslate(tr === "1");
     } catch {}
     setReady(true);
   }, []);
@@ -138,11 +146,18 @@ function useSettings() {
     try { localStorage.setItem(FONT_KEY, font); } catch {}
   }, [font, ready]);
 
-  return { selected, setSelected, theme, setTheme, font, setFont, ready };
+  useEffect(() => {
+    if (!ready) return;
+    try { localStorage.setItem(TRANSLATE_KEY, translate ? "1" : "0"); } catch {}
+  }, [translate, ready]);
+
+  return { selected, setSelected, theme, setTheme, font, setFont, translate, setTranslate, ready };
 }
 
 function InfoFiltro() {
-  const { selected, setSelected, theme, setTheme, font, setFont, ready } = useSettings();
+  const { selected, setSelected, theme, setTheme, font, setFont, translate, setTranslate, ready } =
+    useSettings();
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [activeSource] = useState<string>("all");
   const [showConfig, setShowConfig] = useState(false);
@@ -164,6 +179,15 @@ function InfoFiltro() {
     if (selected.size === 0) setShowConfig(true);
   }, [ready, selected.size]);
 
+  // Memoria de sección: si la app se cerró en Podcasts, se abre allí.
+  useEffect(() => {
+    if (lastSection() === "podcasts") {
+      navigate({ to: "/podcasts" });
+      return;
+    }
+    rememberSection("news");
+  }, [navigate]);
+
   useEffect(() => {
     fetchWeather().then(setWeather).catch(() => setWeather(null));
   }, []);
@@ -178,7 +202,8 @@ function InfoFiltro() {
     refetchOnWindowFocus: false,
   });
 
-  const articles: Article[] = articlesQuery.data ?? [];
+  const rawArticles: Article[] = useMemo(() => articlesQuery.data ?? [], [articlesQuery.data]);
+  const articles = useTranslatedArticles(rawArticles, translate);
 
   const visibleArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -252,6 +277,15 @@ function InfoFiltro() {
                 </button>
               )}
             </div>
+            <Link
+              to="/podcasts"
+              onClick={() => rememberSection("podcasts")}
+              aria-label="Ir a Podcasts"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              <Headphones className="h-4 w-4 text-accent-brand" />
+              <span className="hidden sm:inline">Podcasts</span>
+            </Link>
             <button
               onClick={() => setShowConfig(true)}
               aria-label="Configuración"
@@ -295,6 +329,8 @@ function InfoFiltro() {
           setFont={setFont}
           notif={notif}
           setNotif={setNotif}
+          translate={translate}
+          setTranslate={setTranslate}
           onClose={() => setShowConfig(false)}
         />
       )}
@@ -465,6 +501,8 @@ function ConfigSheet({
   setFont,
   notif,
   setNotif,
+  translate,
+  setTranslate,
   onClose,
 }: {
   selected: Set<string>;
@@ -475,6 +513,8 @@ function ConfigSheet({
   setFont: (f: FontSize) => void;
   notif: boolean;
   setNotif: (v: boolean) => void;
+  translate: boolean;
+  setTranslate: (v: boolean) => void;
   onClose: () => void;
 }) {
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
@@ -518,6 +558,43 @@ function ConfigSheet({
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {/* Traducción */}
+          <section className="mb-6">
+            <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
+              Idioma
+            </h3>
+            <div className="rounded-2xl border border-border bg-card p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <Languages className="h-4 w-4" />
+                    Traducir noticias extranjeras
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                    Traduce al español los titulares y resúmenes de medios que no publican en español (Al Jazeera y similares). Si lo desactivas, se muestran en su idioma original.
+                  </p>
+                </div>
+                <button
+                  role="switch"
+                  aria-checked={translate}
+                  aria-label="Traducir noticias extranjeras"
+                  onClick={() => setTranslate(!translate)}
+                  className={
+                    "relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors " +
+                    (translate ? "bg-accent-brand" : "bg-muted")
+                  }
+                >
+                  <span
+                    className={
+                      "absolute top-0.5 h-5 w-5 rounded-full bg-background shadow transition-transform " +
+                      (translate ? "translate-x-5" : "translate-x-0.5")
+                    }
+                  />
+                </button>
+              </div>
+            </div>
+          </section>
+
           {/* Notificaciones */}
           <section className="mb-6">
             <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
