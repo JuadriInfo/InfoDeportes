@@ -14,6 +14,9 @@ export interface IngestResult {
 // Caché: no se vuelve a descargar una fuente que se refrescó con éxito hace
 // menos de este tiempo (evita ráfagas y bloqueos por parte de los medios).
 const FRESH_MS = 20 * 60 * 1000;
+// Medios que bloquean con HTTP 429 (Público, AP, AFP, Kyodo, France 24…):
+// se refrescan mucho más despacio y entre medias se sirve la copia guardada.
+const FRESH_SLOW_MS = 45 * 60 * 1000;
 
 // Día natural (AAAA-MM-DD) en la zona horaria española.
 function madridDay(ts: number): string {
@@ -57,7 +60,17 @@ async function readStatus(sourceId: string): Promise<StatusRow | null> {
 export async function ingestSource(sourceId: string, force = false): Promise<IngestResult> {
   const src = findSource(sourceId);
   const prev = await readStatus(sourceId);
-  if (!force && prev?.ok && Date.now() - prev.fetchedAt <= FRESH_MS) {
+  const { isRateLimitProne, isCoolingDown } = await import("./feeds.server");
+  const slow = src ? isRateLimitProne(src.feed) : false;
+  const freshMs = slow ? FRESH_SLOW_MS : FRESH_MS;
+  const coolingDown = src ? isCoolingDown(src.feed) : false;
+  // Copia guardada todavía válida (o host en cuarentena tras un 429): se sirve
+  // desde la caché interna sin volver a molestar al medio.
+  if (
+    !force &&
+    prev?.ok &&
+    (Date.now() - prev.fetchedAt <= freshMs || (coolingDown && Date.now() - prev.fetchedAt <= 6 * 3600_000))
+  ) {
     return {
       sourceId,
       ok: true,
@@ -126,13 +139,18 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
     stored = result.articles.length;
   }
 
+  // Si la descarga falla pero seguimos teniendo noticias guardadas de esa
+  // fuente, se mantiene el estado correcto y se sirve la copia (stale-while-error).
+  const servedFromCache = !result.ok && Boolean(prev?.ok) && (prev?.count ?? 0) > 0;
+  if (servedFromCache) stored = prev?.count ?? 0;
+
   const status: IngestResult = {
     sourceId,
-    ok: result.ok,
+    ok: result.ok || servedFromCache,
     count: stored,
-    strategy: result.strategy,
-    error: result.error,
-    fetchedAt: Date.now(),
+    strategy: servedFromCache ? (prev?.strategy ?? "cache") : result.strategy,
+    error: servedFromCache ? null : result.error,
+    fetchedAt: servedFromCache ? (prev?.fetchedAt ?? Date.now()) : Date.now(),
   };
 
   await supabaseAdmin.from("feed_sources_status").upsert(
@@ -157,7 +175,7 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
 // habitual de los HTTP 429 en Google News, Público, AP, AFP, Kyodo…).
 export async function ingestAll(force = false): Promise<IngestResult[]> {
   const out: IngestResult[] = [];
-  const BATCH = 3;
+  const BATCH = 2;
   for (let i = 0; i < SOURCES.length; i += BATCH) {
     const batch = SOURCES.slice(i, i + BATCH);
     const settled = await Promise.allSettled(batch.map((s) => ingestSource(s.id, force)));
