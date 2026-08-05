@@ -167,15 +167,23 @@ function InfoFiltro() {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [notif, setNotif] = useState<boolean>(false);
 
+  const [notifDenied, setNotifDenied] = useState(false);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(NOTIF_KEY);
-      if (raw != null) setNotif(raw === "1");
+      const granted =
+        typeof window !== "undefined" &&
+        "Notification" in window &&
+        Notification.permission === "granted";
+      if (raw != null) setNotif(raw === "1" && granted);
     } catch {}
   }, []);
   useEffect(() => {
     try { localStorage.setItem(NOTIF_KEY, notif ? "1" : "0"); } catch {}
   }, [notif]);
+
+
 
   useEffect(() => {
     if (!ready) return;
