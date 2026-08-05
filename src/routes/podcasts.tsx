@@ -630,37 +630,81 @@ function PodcastConfig({
                   />
                 </button>
                 {open && (
-                  <ul className="border-t border-border">
-                    {inCat.map((p, i) => (
-                      <li
-                        key={p.id}
-                        className={
-                          "flex items-center gap-3 px-4 py-3 " +
-                          (i > 0 ? "border-t border-border" : "")
-                        }
+                  <div className="border-t border-border">
+                    <div className="flex justify-end border-b border-border px-4 py-2">
+                      <button
+                        onClick={() => toggleAll(cat)}
+                        className="text-xs font-semibold text-accent-brand hover:underline"
                       >
-                        <Checkbox
-                          id={`pod-${p.id}`}
-                          checked={local.has(p.id)}
-                          onCheckedChange={() => toggle(p.id)}
-                        />
-                        <label
-                          htmlFor={`pod-${p.id}`}
-                          className="flex-1 cursor-pointer text-sm font-medium"
+                        {inCat.every((p) => local.has(p.id))
+                          ? "Quitar todo"
+                          : "Seleccionar todo"}
+                      </button>
+                    </div>
+                    <ul>
+                      {inCat.map((p, i) => (
+                        <li
+                          key={p.id}
+                          className={
+                            "flex items-center gap-3 px-4 py-3 " +
+                            (i > 0 ? "border-t border-border" : "")
+                          }
                         >
-                          {p.name}
-                          <span className="ml-2 text-[11px] text-muted-foreground">
-                            {p.publisher}
-                          </span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
+                          <Checkbox
+                            id={`pod-${p.id}`}
+                            checked={local.has(p.id)}
+                            onCheckedChange={() => toggle(p.id)}
+                          />
+                          <label
+                            htmlFor={`pod-${p.id}`}
+                            className="flex-1 cursor-pointer text-sm font-medium"
+                          >
+                            {p.name}
+                            <span className="ml-2 text-[11px] text-muted-foreground">
+                              {p.publisher}
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
             );
           })}
+
+          {/* Podcasts añadidos por el usuario */}
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <button
+              onClick={() => setOpenCat(openCat === "custom" ? null : "custom")}
+              aria-expanded={openCat === "custom"}
+              className="flex w-full items-center justify-between px-4 py-3 text-left"
+            >
+              <div>
+                <div className="text-sm font-bold">{CUSTOM_CATEGORY_LABEL}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {custom.filter((c) => local.has(c.id)).length} de {custom.length} activados
+                </div>
+              </div>
+              <ChevronDown
+                className={
+                  "h-4 w-4 text-muted-foreground transition-transform " +
+                  (openCat === "custom" ? "rotate-180" : "")
+                }
+              />
+            </button>
+            {openCat === "custom" && (
+              <CustomSourcesPanel
+                items={custom}
+                setItems={setCustom}
+                selectedIds={local}
+                onToggle={toggle}
+                kind="podcast"
+              />
+            )}
+          </div>
         </div>
+
 
         <footer className="sticky bottom-0 border-t border-border bg-background px-5 py-3">
           <Button
