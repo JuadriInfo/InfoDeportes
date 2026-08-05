@@ -13,7 +13,7 @@ export interface IngestResult {
 
 // Caché: no se vuelve a descargar una fuente que se refrescó con éxito hace
 // menos de este tiempo (evita ráfagas y bloqueos por parte de los medios).
-const FRESH_MS = 12 * 60 * 1000;
+const FRESH_MS = 20 * 60 * 1000;
 
 // Día natural (AAAA-MM-DD) en la zona horaria española.
 function madridDay(ts: number): string {
@@ -153,22 +153,30 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
 }
 
 // Descarga todas las fuentes de forma aislada: un fallo no bloquea al resto.
+// Se procesan en tandas pequeñas para no lanzar ráfagas simultáneas (causa
+// habitual de los HTTP 429 en Google News, Público, AP, AFP, Kyodo…).
 export async function ingestAll(force = false): Promise<IngestResult[]> {
-  const settled = await Promise.allSettled(
-    SOURCES.map((s) => ingestSource(s.id, force)),
-  );
-  return settled.map((r, i) =>
-    r.status === "fulfilled"
-      ? r.value
-      : {
-          sourceId: SOURCES[i]!.id,
-          ok: false,
-          count: 0,
-          strategy: null,
-          error: "Fallo inesperado",
-          fetchedAt: Date.now(),
-        },
-  );
+  const out: IngestResult[] = [];
+  const BATCH = 3;
+  for (let i = 0; i < SOURCES.length; i += BATCH) {
+    const batch = SOURCES.slice(i, i + BATCH);
+    const settled = await Promise.allSettled(batch.map((s) => ingestSource(s.id, force)));
+    settled.forEach((r, j) =>
+      out.push(
+        r.status === "fulfilled"
+          ? r.value
+          : {
+              sourceId: batch[j]!.id,
+              ok: false,
+              count: 0,
+              strategy: null,
+              error: "Fallo inesperado",
+              fetchedAt: Date.now(),
+            },
+      ),
+    );
+  }
+  return out;
 }
 
 // Limpieza: conserva sólo las noticias recientes para no crecer sin límite.

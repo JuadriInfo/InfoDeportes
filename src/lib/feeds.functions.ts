@@ -102,6 +102,35 @@ export const retrySource = createServerFn({ method: "POST" })
     return ingestSource(data.sourceId, true);
   });
 
+// Fuentes que el usuario añade a mano: no se guardan en la base de datos,
+// se descargan al vuelo con el mismo motor anti-bloqueo.
+export const getCustomArticles = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        feeds: z
+          .array(
+            z.object({
+              id: z.string().max(300),
+              name: z.string().max(80),
+              url: z.string().url().max(300),
+            }),
+          )
+          .max(20),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }): Promise<Article[]> => {
+    if (data.feeds.length === 0) return [];
+    const { fetchFeedFrom } = await import("./feeds.server");
+    const settled = await Promise.allSettled(
+      data.feeds.map((f) => fetchFeedFrom(f.id, f.url, f.url, f.name, false)),
+    );
+    return settled
+      .flatMap((r) => (r.status === "fulfilled" && r.value.ok ? r.value.articles : []))
+      .sort((a, b) => b.publishedAt - a.publishedAt);
+  });
+
 export const getReadable = createServerFn({ method: "GET" })
   .inputValidator((data) => z.object({ url: z.string().url() }).parse(data))
   .handler(async ({ data }) => {
