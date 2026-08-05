@@ -7,12 +7,13 @@ import {
   X,
   Check,
   ChevronDown,
-  Newspaper,
+  Search,
   Play,
   Pause,
   ArrowUp,
   Headphones,
 } from "lucide-react";
+
 import {
   PODCASTS,
   PODCAST_CATEGORIES,
@@ -25,8 +26,10 @@ import {
 import { getEpisodes } from "@/lib/podcasts.functions";
 import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { rememberSection } from "@/lib/section";
+
 
 export const Route = createFileRoute("/podcasts")({
   head: () => ({
@@ -59,6 +62,8 @@ function PodcastsPage() {
   const [ready, setReady] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
   const [playing, setPlaying] = useState<Episode | null>(null);
+  const [query, setQuery] = useState("");
+
 
   useEffect(() => {
     rememberSection("podcasts");
