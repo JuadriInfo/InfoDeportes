@@ -189,29 +189,33 @@ function PodcastsPage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-4 pb-40">
         <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
-          <header className="mb-3 flex items-center justify-between gap-2">
-            <h1 className="truncate text-2xl font-black tracking-tight">
+          <header className="mb-3 flex items-start justify-between gap-2">
+            <h1 className="truncate pt-1 text-3xl font-black tracking-tight">
               <span className="text-white">Info</span>
               <span className="text-accent-brand">Filtro</span>
             </h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <Link
-                to="/"
-                onClick={() => rememberSection("news")}
-                className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-              >
-                Ir a Periódicos
-              </Link>
-              <button
-                onClick={() => setShowConfig(true)}
-                aria-label="Configuración"
-                className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-              >
-                <Settings2 className="h-4 w-4" />
-                <span className="hidden sm:inline">Configuración</span>
-              </button>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <WeatherWidget weather={weather} />
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  to="/"
+                  onClick={() => rememberSection("news")}
+                  className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+                >
+                  Ir a Periódicos
+                </Link>
+                <button
+                  onClick={() => setShowConfig(true)}
+                  aria-label="Configuración"
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+                >
+                  <Settings2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Configuración</span>
+                </button>
+              </div>
             </div>
           </header>
+
 
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
