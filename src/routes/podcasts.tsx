@@ -370,7 +370,7 @@ function EpisodeCard({
         </div>
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-            <span className="text-accent-brand">{pod?.name ?? "Podcast"}</span>
+            <span className="text-accent-brand">{sourceName}</span>
             <span aria-hidden="true">·</span>
             <span>{timeAgo(episode.publishedAt)}</span>
             {duration && (
