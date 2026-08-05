@@ -15,6 +15,17 @@ export interface IngestResult {
 // menos de este tiempo (evita ráfagas y bloqueos por parte de los medios).
 const FRESH_MS = 12 * 60 * 1000;
 
+// Día natural (AAAA-MM-DD) en la zona horaria española.
+function madridDay(ts: number): string {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(ts));
+}
+
+
 interface StatusRow {
   ok: boolean;
   count: number;
