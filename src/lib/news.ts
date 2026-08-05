@@ -9,7 +9,9 @@ export const CATEGORIES: Category[] = [
   "Nacionales",
   "Internacionales",
   "Agencias",
+  "Verificación",
 ];
+
 
 /** Categorías de la sección independiente de Verificación. */
 export const FACTCHECK_CATEGORY: Category = "Verificación";
