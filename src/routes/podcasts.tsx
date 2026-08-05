@@ -398,7 +398,15 @@ function fmtTime(s: number): string {
   return `${m}:${String(sec).padStart(2, "0")}`;
 }
 
-function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => void }) {
+function AudioPlayer({
+  episode,
+  sourceName,
+  onClose,
+}: {
+  episode: Episode;
+  sourceName: string;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -425,8 +433,18 @@ function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => vo
     }
   };
 
-  const pod = findPodcast(episode.podcastId);
+  // Saltos acumulativos de 10 s en ambos sentidos.
+  const skip = (delta: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const max = el.duration || duration || 0;
+    const next = Math.min(Math.max(0, el.currentTime + delta), max || el.currentTime + delta);
+    el.currentTime = next;
+    setCurrent(next);
+  };
+
   const pct = duration > 0 ? (current / duration) * 100 : 0;
+
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/97 backdrop-blur-md">
