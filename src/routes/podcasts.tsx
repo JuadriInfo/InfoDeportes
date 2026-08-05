@@ -1,0 +1,493 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Settings2,
+  X,
+  Check,
+  ChevronDown,
+  Newspaper,
+  Play,
+  Pause,
+  ArrowUp,
+  Headphones,
+} from "lucide-react";
+import {
+  PODCASTS,
+  PODCAST_CATEGORIES,
+  podcastsByCategory,
+  findPodcast,
+  formatDuration,
+  type Episode,
+  type PodcastCategory,
+} from "@/lib/podcasts";
+import { getEpisodes } from "@/lib/podcasts.functions";
+import { timeAgo } from "@/lib/news";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SECTION_KEY } from "@/lib/section";
+
+export const Route = createFileRoute("/podcasts")({
+  head: () => ({
+    meta: [
+      { title: "Podcasts — InfoFiltro" },
+      {
+        name: "description",
+        content:
+          "Escucha los informativos en audio de EL PAÍS, EFE, EL MUNDO y Servimedia dentro de InfoFiltro.",
+      },
+      { property: "og:title", content: "Podcasts — InfoFiltro" },
+      {
+        property: "og:description",
+        content:
+          "Escucha los informativos en audio de EL PAÍS, EFE, EL MUNDO y Servimedia dentro de InfoFiltro.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "theme-color", content: "#0b0d10" },
+    ],
+    links: [{ rel: "manifest", href: "/manifest.webmanifest" }],
+  }),
+  component: PodcastsPage,
+});
+
+const PODCAST_KEY = "infofiltro.podcasts.v1";
+
+function PodcastsPage() {
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [ready, setReady] = useState(false);
+  const [showConfig, setShowConfig] = useState(false);
+  const [playing, setPlaying] = useState<Episode | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SECTION_KEY, "podcasts");
+      const raw = localStorage.getItem(PODCAST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const valid = (Array.isArray(parsed) ? parsed : []).filter(
+          (id: unknown) => typeof id === "string" && PODCASTS.some((p) => p.id === id),
+        );
+        setSelected(new Set(valid as string[]));
+      }
+    } catch {}
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(PODCAST_KEY, JSON.stringify([...selected]));
+    } catch {}
+  }, [selected, ready]);
+
+  // Primera vez: se abre la configuración para elegir programas.
+  useEffect(() => {
+    if (ready && selected.size === 0) setShowConfig(true);
+  }, [ready, selected.size]);
+
+  const ids = useMemo(() => [...selected].sort(), [selected]);
+  const fetchFn = useServerFn(getEpisodes);
+  const episodesQuery = useQuery({
+    queryKey: ["episodes", ids],
+    queryFn: () => fetchFn({ data: { podcastIds: ids } }) as Promise<Episode[]>,
+    enabled: ready && ids.length > 0,
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  const episodes = episodesQuery.data ?? [];
+
+  const [showTop, setShowTop] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 240);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto max-w-2xl px-4 pb-40">
+        <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
+          <header className="mb-3 flex items-center justify-between gap-3">
+            <h1 className="flex items-center gap-2 truncate text-2xl font-black tracking-tight">
+              <Headphones className="h-6 w-6 text-accent-brand" />
+              <span>Podcasts</span>
+            </h1>
+            <button
+              onClick={() => setShowConfig(true)}
+              aria-label="Configurar podcasts"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold hover:border-accent-brand/40"
+            >
+              <Settings2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Ajustes</span>
+            </button>
+          </header>
+
+          <Link
+            to="/"
+            onClick={() => {
+              try {
+                localStorage.setItem(SECTION_KEY, "news");
+              } catch {}
+              void navigate;
+            }}
+            className="inline-flex h-10 items-center gap-2 rounded-2xl border border-border bg-card px-4 text-xs font-bold hover:border-accent-brand/40"
+          >
+            <Newspaper className="h-4 w-4 text-accent-brand" />
+            Ir a Periódicos
+          </Link>
+        </div>
+
+        <div className="pt-4">
+          {selected.size === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+              <h2 className="text-base font-semibold">Elige tus podcasts</h2>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+                Selecciona los programas de audio que quieres seguir. Se guardarán en tu
+                dispositivo.
+              </p>
+              <Button onClick={() => setShowConfig(true)} className="mt-4 rounded-full">
+                Configurar podcasts
+              </Button>
+            </div>
+          ) : episodesQuery.isLoading ? (
+            <ul className="space-y-3">
+              {[0, 1, 2].map((i) => (
+                <li
+                  key={i}
+                  className="h-28 animate-pulse rounded-2xl border border-border bg-card"
+                />
+              ))}
+            </ul>
+          ) : episodes.length === 0 ? (
+            <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+              No se pudieron cargar los episodios. Inténtalo de nuevo en unos minutos.
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {episodes.map((ep) => (
+                <EpisodeCard
+                  key={ep.id}
+                  episode={ep}
+                  active={playing?.id === ep.id}
+                  onPlay={() => setPlaying(playing?.id === ep.id ? null : ep)}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {showTop && !playing && (
+        <button
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Ir a inicio"
+          className="fixed bottom-6 right-5 z-40 flex items-center gap-1.5 rounded-full bg-accent-brand px-4 py-3 text-xs font-bold text-accent-brand-foreground shadow-lg"
+        >
+          <ArrowUp className="h-4 w-4" />
+          Ir a inicio
+        </button>
+      )}
+
+      {playing && <AudioPlayer episode={playing} onClose={() => setPlaying(null)} />}
+
+      {showConfig && (
+        <PodcastConfig
+          selected={selected}
+          setSelected={setSelected}
+          onClose={() => setShowConfig(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function EpisodeCard({
+  episode,
+  active,
+  onPlay,
+}: {
+  episode: Episode;
+  active: boolean;
+  onPlay: () => void;
+}) {
+  const pod = findPodcast(episode.podcastId);
+  const [imgFailed, setImgFailed] = useState(false);
+  const duration = formatDuration(episode.duration);
+
+  return (
+    <li
+      className={
+        "overflow-hidden rounded-2xl border bg-card transition-colors " +
+        (active ? "border-accent-brand" : "border-border hover:border-accent-brand/40")
+      }
+    >
+      <div className="flex gap-3 p-3">
+        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-muted">
+          {episode.image && !imgFailed ? (
+            <img
+              src={episode.image}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-accent-brand">
+              <Headphones className="h-7 w-7" />
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="text-accent-brand">{pod?.name ?? "Podcast"}</span>
+            <span aria-hidden="true">·</span>
+            <span>{timeAgo(episode.publishedAt)}</span>
+            {duration && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{duration}</span>
+              </>
+            )}
+          </div>
+          <h2 className="line-clamp-2 text-sm font-semibold leading-snug">
+            {episode.title}
+          </h2>
+          {episode.description && (
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {episode.description}
+            </p>
+          )}
+          <button
+            onClick={onPlay}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
+          >
+            {active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            {active ? "En reproducción" : "Escuchar"}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function fmtTime(s: number): string {
+  if (!Number.isFinite(s) || s < 0) return "0:00";
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${String(sec).padStart(2, "0")}`;
+}
+
+function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => void }) {
+  const ref = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  useEffect(() => {
+    setCurrent(0);
+    setDuration(0);
+    const el = ref.current;
+    if (!el) return;
+    el.play().then(
+      () => setPlaying(true),
+      () => setPlaying(false),
+    );
+  }, [episode.audio]);
+
+  const toggle = () => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.paused) el.play().then(() => setPlaying(true), () => {});
+    else {
+      el.pause();
+      setPlaying(false);
+    }
+  };
+
+  const pod = findPodcast(episode.podcastId);
+  const pct = duration > 0 ? (current / duration) * 100 : 0;
+
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+        <button
+          onClick={toggle}
+          aria-label={playing ? "Pausar" : "Reproducir"}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-brand text-accent-brand-foreground"
+        >
+          {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-xs font-semibold">{episode.title}</div>
+          <div className="truncate text-[10px] uppercase tracking-wide text-muted-foreground">
+            {pod?.name}
+          </div>
+          <div className="mt-1.5 flex items-center gap-2">
+            <span className="w-9 shrink-0 text-[10px] tabular-nums text-muted-foreground">
+              {fmtTime(current)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={duration || 0}
+              step={1}
+              value={current}
+              aria-label="Progreso"
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setCurrent(v);
+                if (ref.current) ref.current.currentTime = v;
+              }}
+              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-[var(--accent-brand)]"
+              style={{
+                background: `linear-gradient(to right, var(--accent-brand) ${pct}%, var(--muted) ${pct}%)`,
+              }}
+            />
+            <span className="w-9 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
+              {fmtTime(duration)}
+            </span>
+          </div>
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Cerrar reproductor"
+          className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <audio
+        ref={ref}
+        src={episode.audio}
+        preload="metadata"
+        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+      />
+    </div>
+  );
+}
+
+function PodcastConfig({
+  selected,
+  setSelected,
+  onClose,
+}: {
+  selected: Set<string>;
+  setSelected: (s: Set<string>) => void;
+  onClose: () => void;
+}) {
+  const [local, setLocal] = useState<Set<string>>(new Set(selected));
+  const [openCat, setOpenCat] = useState<PodcastCategory | null>(null);
+
+  const toggle = (id: string) => {
+    const next = new Set(local);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setLocal(next);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-t-3xl border border-border bg-background sm:rounded-3xl">
+        <header className="flex items-center justify-between border-b border-border px-5 py-4">
+          <div>
+            <h2 className="text-lg font-bold">Podcasts</h2>
+            <p className="text-xs text-muted-foreground">
+              {local.size} de {PODCASTS.length} programas seleccionados
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-full p-2 text-muted-foreground hover:bg-muted"
+            aria-label="Cerrar"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </header>
+
+        <div className="flex-1 space-y-2 overflow-y-auto px-5 py-4">
+          {PODCAST_CATEGORIES.map((cat) => {
+            const inCat = podcastsByCategory(cat);
+            const open = openCat === cat;
+            const activeCount = inCat.filter((p) => local.has(p.id)).length;
+            return (
+              <div
+                key={cat}
+                className="overflow-hidden rounded-2xl border border-border bg-card"
+              >
+                <button
+                  onClick={() => setOpenCat(open ? null : cat)}
+                  aria-expanded={open}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left"
+                >
+                  <div>
+                    <div className="text-sm font-bold">{cat}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {activeCount} de {inCat.length} activados
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={
+                      "h-4 w-4 text-muted-foreground transition-transform " +
+                      (open ? "rotate-180" : "")
+                    }
+                  />
+                </button>
+                {open && (
+                  <ul className="border-t border-border">
+                    {inCat.map((p, i) => (
+                      <li
+                        key={p.id}
+                        className={
+                          "flex items-center gap-3 px-4 py-3 " +
+                          (i > 0 ? "border-t border-border" : "")
+                        }
+                      >
+                        <Checkbox
+                          id={`pod-${p.id}`}
+                          checked={local.has(p.id)}
+                          onCheckedChange={() => toggle(p.id)}
+                        />
+                        <label
+                          htmlFor={`pod-${p.id}`}
+                          className="flex-1 cursor-pointer text-sm font-medium"
+                        >
+                          {p.name}
+                          <span className="ml-2 text-[11px] text-muted-foreground">
+                            {p.publisher}
+                          </span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <footer className="sticky bottom-0 border-t border-border bg-background px-5 py-3">
+          <Button
+            onClick={() => {
+              setSelected(local);
+              onClose();
+            }}
+            className="h-11 w-full rounded-full text-sm font-bold"
+          >
+            <Check className="mr-2 h-4 w-4" />
+            Guardar
+          </Button>
+        </footer>
+      </div>
+    </div>
+  );
+}
