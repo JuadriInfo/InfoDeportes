@@ -45,7 +45,8 @@ import {
   type CustomSource,
 } from "@/lib/custom-sources";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
-import { fetchWeather, weatherIcon, type Weather } from "@/lib/weather";
+import { fetchWeather, type Weather } from "@/lib/weather";
+import { WeatherWidget } from "@/components/weather-widget";
 import { useTranslatedArticles } from "@/lib/translate";
 import { lastSection, rememberSection } from "@/lib/section";
 import { requestAlertPermission, useCriticalAlerts } from "@/lib/alerts";
