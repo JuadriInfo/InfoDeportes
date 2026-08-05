@@ -380,11 +380,11 @@ function EpisodeCard({
           )}
           <button
             onClick={onPlay}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
+            className="mt-2 inline-flex items-center rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
           >
-            {active ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {active ? "En reproducción" : "Escuchar"}
           </button>
+
         </div>
       </div>
     </li>
