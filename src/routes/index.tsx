@@ -45,7 +45,8 @@ import {
   type CustomSource,
 } from "@/lib/custom-sources";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
-import { fetchWeather, type Weather } from "@/lib/weather";
+import { useOfflineData } from "@/lib/offline";
+import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { WeatherWidget } from "@/components/weather-widget";
 import { useTranslatedArticles } from "@/lib/translate";
 import { lastSection, rememberSection } from "@/lib/section";
@@ -215,7 +216,11 @@ function InfoFiltro() {
   }, [navigate]);
 
   useEffect(() => {
-    fetchWeather().then(setWeather).catch(() => setWeather(null));
+    const last = cachedWeather();
+    if (last) setWeather(last);
+    fetchWeather()
+      .then((w) => setWeather(w ?? last ?? null))
+      .catch(() => setWeather(last ?? null));
   }, []);
 
   // Fuentes que el usuario ha añadido a mano (sólo en este dispositivo).
@@ -266,10 +271,12 @@ function InfoFiltro() {
     refetchOnWindowFocus: false,
   });
 
-  const rawArticles: Article[] = useMemo(
+  const liveArticles: Article[] = useMemo(
     () => [...(articlesQuery.data ?? []), ...(customQuery.data ?? [])],
     [articlesQuery.data, customQuery.data],
   );
+  // Copia local: la portada sigue disponible sin conexión.
+  const rawArticles = useOfflineData<Article>("articles", liveArticles);
   const articles = useTranslatedArticles(rawArticles, translate);
 
   // Vigilancia en segundo plano de avisos de máxima urgencia.

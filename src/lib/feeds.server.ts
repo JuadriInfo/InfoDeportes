@@ -275,35 +275,68 @@ const STRATEGIES: StrategyDef[] = [
 // Cabeceras de navegador real reutilizadas en todas las peticiones: sin un
 // User-Agent creíble varios medios (El Español, Público, DW...) rechazan la
 // petición automática con 403 o devuelven una página de bloqueo.
-const BROWSER_HEADERS: Record<string, string> = {
-  "user-agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  accept:
-    "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-  "accept-language": "es-ES,es;q=0.9",
-  "cache-control": "no-cache",
-  pragma: "no-cache",
-  "sec-ch-ua": '"Chromium";v="120", "Google Chrome";v="120", "Not?A_Brand";v="24"',
-  "sec-ch-ua-mobile": "?0",
-  "sec-ch-ua-platform": '"Windows"',
-  "sec-fetch-dest": "document",
-  "sec-fetch-mode": "navigate",
-  "sec-fetch-site": "same-origin",
-  "sec-fetch-user": "?1",
-  "upgrade-insecure-requests": "1",
-};
+// Se rota entre varias identidades de navegador para que las descargas
+// periódicas no parezcan un único cliente automatizado (causa de los 429).
+const USER_AGENTS: Array<{ ua: string; chua: string; platform: string; mobile: string }> = [
+  {
+    ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    chua: '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+    platform: '"Windows"',
+    mobile: "?0",
+  },
+  {
+    ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+    chua: '"Safari";v="17", "Not-A.Brand";v="99"',
+    platform: '"macOS"',
+    mobile: "?0",
+  },
+  {
+    ua: "Mozilla/5.0 (X11; Linux x86_64; rv:126.0) Gecko/20100101 Firefox/126.0",
+    chua: '"Firefox";v="126", "Not-A.Brand";v="99"',
+    platform: '"Linux"',
+    mobile: "?0",
+  },
+  {
+    ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+    chua: '"Safari";v="17", "Not-A.Brand";v="99"',
+    platform: '"iOS"',
+    mobile: "?1",
+  },
+];
+
+let uaCursor = 0;
+
+function browserHeaders(): Record<string, string> {
+  const id = USER_AGENTS[uaCursor++ % USER_AGENTS.length]!;
+  return {
+    "user-agent": id.ua,
+    accept: "application/rss+xml, application/xml;q=0.9, text/html;q=0.8, */*;q=0.7",
+    "accept-language": "es-ES,es;q=0.9",
+    "cache-control": "no-cache",
+    pragma: "no-cache",
+    "sec-ch-ua": id.chua,
+    "sec-ch-ua-mobile": id.mobile,
+    "sec-ch-ua-platform": id.platform,
+    "sec-fetch-dest": "document",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-site": "same-origin",
+    "sec-fetch-user": "?1",
+    "upgrade-insecure-requests": "1",
+  };
+}
 
 // Referer del propio medio: varios WAF exigen que la petición parezca venir de
 // la portada del sitio. Sólo se envía en la descarga directa (no en proxies).
 function headersFor(strategy: Strategy, site: string): Record<string, string> {
-  if (strategy !== "direct") return BROWSER_HEADERS;
+  const base = browserHeaders();
+  if (strategy !== "direct") return base;
   let origin = site;
   try {
     origin = new URL(site).origin + "/";
   } catch {
     // Si el sitio no es una URL válida, se usa tal cual.
   }
-  return { ...BROWSER_HEADERS, referer: origin, origin: origin.replace(/\/$/, "") };
+  return { ...base, referer: origin, origin: origin.replace(/\/$/, "") };
 }
 
 
@@ -330,10 +363,30 @@ export interface ConditionalInfo {
 // (AP, AFP, Kyodo, Público) comparten host (news.google.com), así que este
 // espaciado es lo que evita los HTTP 429 por exceso de peticiones.
 const MIN_GAP_MS = 4000;
+// Hosts que han venido devolviendo 429: se consultan mucho más despacio.
+const SLOW_HOSTS: Array<{ match: RegExp; gap: number }> = [
+  { match: /(^|\.)news\.google\.com$/i, gap: 15_000 },
+  { match: /(^|\.)france24\.com$/i, gap: 10_000 },
+  { match: /(^|\.)publico\.es$/i, gap: 10_000 },
+  { match: /(^|\.)kyodonews\.net$/i, gap: 10_000 },
+  { match: /(^|\.)apnews\.com$/i, gap: 10_000 },
+  { match: /(^|\.)afp\.com$/i, gap: 10_000 },
+];
+
+function gapFor(host: string): number {
+  return SLOW_HOSTS.find((h) => h.match.test(host))?.gap ?? MIN_GAP_MS;
+}
+
+// Fuentes propensas a bloqueo: se refrescan con menos frecuencia y se sirven
+// desde la caché interna durante más tiempo (ver ingest.server.ts).
+export function isRateLimitProne(feedUrl: string): boolean {
+  return SLOW_HOSTS.some((h) => h.match.test(hostOf(feedUrl)));
+}
+
 const lastHitByHost = new Map<string, number>();
 // Penalización tras un 429: ese host queda en cuarentena un rato.
 const cooldownUntil = new Map<string, number>();
-const COOLDOWN_MS = 90_000;
+const COOLDOWN_MS = 10 * 60_000;
 
 function hostOf(url: string): string {
   try {
@@ -351,10 +404,11 @@ export function isCoolingDown(url: string): boolean {
 
 async function throttle(url: string): Promise<void> {
   const host = hostOf(url);
+  const gap = gapFor(host);
   const now = Date.now();
   const last = lastHitByHost.get(host) ?? 0;
-  const wait = last + MIN_GAP_MS - now;
-  lastHitByHost.set(host, Math.max(now, last + MIN_GAP_MS));
+  const wait = last + gap - now;
+  lastHitByHost.set(host, Math.max(now, last + gap));
   if (wait > 0) await sleep(wait);
 }
 

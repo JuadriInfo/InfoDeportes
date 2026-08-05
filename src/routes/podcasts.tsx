@@ -31,7 +31,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { rememberSection } from "@/lib/section";
-import { fetchWeather, type Weather } from "@/lib/weather";
+import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
+import { useOfflineData } from "@/lib/offline";
 import { WeatherWidget } from "@/components/weather-widget";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
 import {
@@ -83,7 +84,11 @@ function PodcastsPage() {
 
   useEffect(() => {
     rememberSection("podcasts");
-    fetchWeather().then(setWeather).catch(() => setWeather(null));
+    const last = cachedWeather();
+    if (last) setWeather(last);
+    fetchWeather()
+      .then((w) => setWeather(w ?? last ?? null))
+      .catch(() => setWeather(last ?? null));
     setCustom(loadCustom(CUSTOM_PODCAST_KEY));
     setCustomReady(true);
     try {
@@ -151,13 +156,15 @@ function PodcastsPage() {
     refetchOnWindowFocus: false,
   });
 
-  const allEpisodes = useMemo(
+  const liveEpisodes = useMemo(
     () =>
       [...(episodesQuery.data ?? []), ...(customQuery.data ?? [])].sort(
         (a, b) => b.publishedAt - a.publishedAt,
       ),
     [episodesQuery.data, customQuery.data],
   );
+  // Copia local: los últimos episodios siguen visibles sin conexión.
+  const allEpisodes = useOfflineData<Episode>("episodes", liveEpisodes);
 
   // Por defecto sólo los capítulos más recientes (últimas 48 h). El buscador
   // permite recuperar episodios anteriores.
