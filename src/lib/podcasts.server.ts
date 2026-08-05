@@ -1,0 +1,106 @@
+import { XMLParser } from "fast-xml-parser";
+import { decodeEntities, upgradeImage } from "./feeds.server";
+import { findPodcast, type Episode } from "./podcasts";
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@_",
+  trimValues: true,
+});
+
+const BROWSER_HEADERS: Record<string, string> = {
+  "user-agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  accept: "application/rss+xml,application/xml;q=0.9,*/*;q=0.8",
+  "accept-language": "es-ES,es;q=0.9",
+};
+
+// Misma cadena anti-bloqueo que los feeds de texto: directo y, si falla,
+// intermediarios públicos.
+const URLS: Array<(f: string) => string> = [
+  (f) => f,
+  (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}`,
+  (f) => `https://corsproxy.io/?url=${encodeURIComponent(f)}`,
+];
+
+function asArray<T>(v: T | T[] | undefined): T[] {
+  if (v == null) return [];
+  return Array.isArray(v) ? v : [v];
+}
+
+function textOf(v: unknown): string {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (typeof o["#text"] === "string") return o["#text"];
+  }
+  return String(v);
+}
+
+function clean(input: string): string {
+  return decodeEntities(input.replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function fetchEpisodes(podcastId: string, limit = 20): Promise<Episode[]> {
+  const pod = findPodcast(podcastId);
+  if (!pod) return [];
+
+  let xml = "";
+  for (const build of URLS) {
+    try {
+      const res = await fetch(build(pod.feed), {
+        headers: BROWSER_HEADERS,
+        redirect: "follow",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) continue;
+      const body = await res.text();
+      if (!/<rss|<feed/i.test(body.slice(0, 2000))) continue;
+      xml = body;
+      break;
+    } catch (e) {
+      console.warn(`[InfoFiltro] podcast "${pod.name}" falló:`, e);
+    }
+  }
+  if (!xml) return [];
+
+  const doc = parser.parse(xml) as Record<string, any>;
+  const channel = doc?.rss?.channel;
+  const items: any[] = asArray(channel?.item);
+  const showImage =
+    upgradeImage(
+      channel?.["itunes:image"]?.["@_href"] ?? textOf(channel?.image?.url),
+    ) ?? undefined;
+
+  const out: Episode[] = [];
+  for (let i = 0; i < items.length && out.length < limit; i++) {
+    const it = items[i];
+    try {
+      const enclosure = asArray(it.enclosure).find((e: any) =>
+        /audio|mpeg|mp3|m4a/i.test(String(e?.["@_type"] ?? e?.["@_url"] ?? "")),
+      );
+      const audio = String(enclosure?.["@_url"] ?? "");
+      if (!audio.startsWith("http")) continue;
+      const published = Date.parse(textOf(it.pubDate));
+      out.push({
+        id: `${podcastId}-${i}`,
+        podcastId,
+        title: clean(textOf(it.title)) || pod.name,
+        description: clean(
+          textOf(it["itunes:summary"] ?? it.description ?? ""),
+        ).slice(0, 400),
+        publishedAt: isNaN(published) ? Date.now() : published,
+        audio,
+        image:
+          upgradeImage(it["itunes:image"]?.["@_href"]) ?? showImage,
+        duration: textOf(it["itunes:duration"]) || undefined,
+      });
+    } catch {
+      continue;
+    }
+  }
+  return out.sort((a, b) => b.publishedAt - a.publishedAt);
+}
