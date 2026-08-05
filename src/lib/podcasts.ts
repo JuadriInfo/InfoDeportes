@@ -2,14 +2,14 @@ export type PodcastCategory =
   | "Nacionales"
   | "Internacionales"
   | "Agencias"
-  | "Radio pública"
+  | "Radio"
   | "Independientes";
 
 export const PODCAST_CATEGORIES: PodcastCategory[] = [
   "Nacionales",
   "Internacionales",
   "Agencias",
-  "Radio pública",
+  "Radio",
   "Independientes",
 ];
 
@@ -68,7 +68,7 @@ export const PODCASTS: Podcast[] = [
     id: "rne-mananas",
     name: "Las mañanas de RNE",
     publisher: "RNE · RTVE",
-    category: "Radio pública",
+    category: "Radio",
     feed: "https://api.rtve.es/api/adapter/programas/119312/audios.rss",
   },
   {
@@ -85,11 +85,69 @@ export const PODCASTS: Podcast[] = [
     category: "Independientes",
     feed: "https://feeds.ivoox.com/feed_fg_f12852488_filtro_1.xml",
   },
+  {
+    id: "un-tema-al-dia",
+    name: "Un tema al día",
+    publisher: "elDiario.es",
+    category: "Nacionales",
+    feed: "https://www.omnycontent.com/d/playlist/554539c9-b3b2-431a-9f3a-ada4006d04a0/fdb7ac24-1c3a-4a0d-b03b-ada400b2e7a1/161b26db-5f85-42a9-abc8-ada6008a528b/podcast.rss",
+  },
+  {
+    id: "pausa-elconfidencial",
+    name: "Pausa",
+    publisher: "El Confidencial",
+    category: "Nacionales",
+    feed: "https://feeds.ivoox.com/feed_fg_f11651720_filtro_1.xml",
+  },
+  {
+    id: "el-orden-mundial",
+    name: "El Orden Mundial (No es el fin del mundo)",
+    publisher: "El Orden Mundial",
+    category: "Nacionales",
+    feed: "https://feeds.megaphone.fm/EOM2256929256",
+  },
+  {
+    id: "el-hilo",
+    name: "El hilo",
+    publisher: "Radio Ambulante Studios",
+    category: "Internacionales",
+    feed: "https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/b9075595-43ce-4bdd-9a4c-b1ea01352a3d/e4eb1040-260e-4556-a9c7-b1ea01352a67/podcast.rss",
+  },
+  {
+    id: "bbc-mundo-improbable",
+    name: "BBC Mundo · Improbable",
+    publisher: "BBC Mundo (Reino Unido)",
+    category: "Internacionales",
+    feed: "https://podcasts.files.bbci.co.uk/p0mhhr0q.rss",
+  },
+  {
+    id: "rfi-noticieros",
+    name: "Noticieros RFI en Español",
+    publisher: "RFI (Francia)",
+    category: "Internacionales",
+    feed: "https://apis.rfi.fr/products/get_product/fov-rfi-es-get-journaux-podcast-v2?token_application=975d23b8-7a07-11e8-9f62-005056a90194",
+  },
+  {
+    id: "voa-conversando",
+    name: "Conversando con la VOA",
+    publisher: "Voz de América (EE. UU.)",
+    category: "Internacionales",
+    feed: "https://www.vozdeamerica.com/podcast/?zoneId=4559",
+  },
+  {
+    id: "dw-actualidad",
+    name: "DW Actualidad en análisis",
+    publisher: "Deutsche Welle (Alemania)",
+    category: "Internacionales",
+    feed: "https://rss.dw.com/xml/podcast_actualidad_en_analisis",
+  },
 ];
 
 
 export function podcastsByCategory(cat: PodcastCategory): Podcast[] {
-  return PODCASTS.filter((p) => p.category === cat);
+  return PODCASTS.filter((p) => p.category === cat).sort((a, b) =>
+    a.name.localeCompare(b.name, "es"),
+  );
 }
 
 export function findPodcast(id: string): Podcast | undefined {
