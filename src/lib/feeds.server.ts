@@ -363,10 +363,30 @@ export interface ConditionalInfo {
 // (AP, AFP, Kyodo, Público) comparten host (news.google.com), así que este
 // espaciado es lo que evita los HTTP 429 por exceso de peticiones.
 const MIN_GAP_MS = 4000;
+// Hosts que han venido devolviendo 429: se consultan mucho más despacio.
+const SLOW_HOSTS: Array<{ match: RegExp; gap: number }> = [
+  { match: /(^|\.)news\.google\.com$/i, gap: 15_000 },
+  { match: /(^|\.)france24\.com$/i, gap: 10_000 },
+  { match: /(^|\.)publico\.es$/i, gap: 10_000 },
+  { match: /(^|\.)kyodonews\.net$/i, gap: 10_000 },
+  { match: /(^|\.)apnews\.com$/i, gap: 10_000 },
+  { match: /(^|\.)afp\.com$/i, gap: 10_000 },
+];
+
+function gapFor(host: string): number {
+  return SLOW_HOSTS.find((h) => h.match.test(host))?.gap ?? MIN_GAP_MS;
+}
+
+// Fuentes propensas a bloqueo: se refrescan con menos frecuencia y se sirven
+// desde la caché interna durante más tiempo (ver ingest.server.ts).
+export function isRateLimitProne(feedUrl: string): boolean {
+  return SLOW_HOSTS.some((h) => h.match.test(hostOf(feedUrl)));
+}
+
 const lastHitByHost = new Map<string, number>();
 // Penalización tras un 429: ese host queda en cuarentena un rato.
 const cooldownUntil = new Map<string, number>();
-const COOLDOWN_MS = 90_000;
+const COOLDOWN_MS = 10 * 60_000;
 
 function hostOf(url: string): string {
   try {
@@ -384,10 +404,11 @@ export function isCoolingDown(url: string): boolean {
 
 async function throttle(url: string): Promise<void> {
   const host = hostOf(url);
+  const gap = gapFor(host);
   const now = Date.now();
   const last = lastHitByHost.get(host) ?? 0;
-  const wait = last + MIN_GAP_MS - now;
-  lastHitByHost.set(host, Math.max(now, last + MIN_GAP_MS));
+  const wait = last + gap - now;
+  lastHitByHost.set(host, Math.max(now, last + gap));
   if (wait > 0) await sleep(wait);
 }
 
