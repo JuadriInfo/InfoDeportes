@@ -55,7 +55,7 @@ export const SOURCES: Source[] = [
   { id: "descifrando", name: "Descifrando la Guerra", category: "Internacionales", feed: "https://www.descifrandolaguerra.es/feed/", site: "https://www.descifrandolaguerra.es" },
   { id: "rt", name: "RT en Español", category: "Internacionales", feed: "https://actualidad.rt.com/rss", site: "https://actualidad.rt.com" },
   { id: "sputnik", name: "Sputnik", category: "Internacionales", feed: "https://sputniknews.lat/export/rss2/archive/index.xml", site: "https://sputniknews.lat" },
-  { id: "cnn", name: "CNN", category: "Internacionales", feed: "https://rss.cnn.com/rss/edition.rss", site: "https://edition.cnn.com", lang: "en" },
+  { id: "cnn", name: "CNN", category: "Internacionales", feed: "https://news.google.com/rss/search?q=site%3Acnnespanol.cnn.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://cnnespanol.cnn.com" },
   { id: "nyt", name: "The New York Times", category: "Internacionales", feed: "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", site: "https://www.nytimes.com", lang: "en" },
   // Agencias
   { id: "europapress", name: "Europa Press", category: "Agencias", feed: "https://www.europapress.es/rss/rss.aspx", site: "https://www.europapress.es" },
