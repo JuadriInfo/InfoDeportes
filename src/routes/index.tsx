@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Activity,
-  Headphones,
   Languages,
 } from "lucide-react";
 import {
