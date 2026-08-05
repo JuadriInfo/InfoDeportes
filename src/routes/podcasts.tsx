@@ -77,14 +77,23 @@ function PodcastsPage() {
   const [query, setQuery] = useState("");
 
 
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [custom, setCustom] = useState<CustomSource[]>([]);
+  const [customReady, setCustomReady] = useState(false);
+
   useEffect(() => {
     rememberSection("podcasts");
+    fetchWeather().then(setWeather).catch(() => setWeather(null));
+    setCustom(loadCustom(CUSTOM_PODCAST_KEY));
+    setCustomReady(true);
     try {
       const raw = localStorage.getItem(PODCAST_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         const valid = (Array.isArray(parsed) ? parsed : []).filter(
-          (id: unknown) => typeof id === "string" && PODCASTS.some((p) => p.id === id),
+          (id: unknown) =>
+            typeof id === "string" &&
+            (id.startsWith("custom:") || PODCASTS.some((p) => p.id === id)),
         );
         setSelected(new Set(valid as string[]));
       }
@@ -99,12 +108,31 @@ function PodcastsPage() {
     } catch {}
   }, [selected, ready]);
 
+  useEffect(() => {
+    if (!customReady) return;
+    saveCustom(CUSTOM_PODCAST_KEY, custom);
+  }, [custom, customReady]);
+
   // Primera vez: se abre la configuración para elegir programas.
   useEffect(() => {
     if (ready && selected.size === 0) setShowConfig(true);
   }, [ready, selected.size]);
 
-  const ids = useMemo(() => [...selected].sort(), [selected]);
+  const ids = useMemo(
+    () => [...selected].filter((id) => !id.startsWith("custom:")).sort(),
+    [selected],
+  );
+  const customFeeds = useMemo(
+    () =>
+      custom
+        .filter((c) => selected.has(c.id))
+        .map((c) => ({ id: c.id, name: c.name, url: c.url })),
+    [custom, selected],
+  );
+  const customName = useMemo(() => new Map(custom.map((c) => [c.id, c.name])), [custom]);
+  const nameOf = (podcastId: string) =>
+    findPodcast(podcastId)?.name ?? customName.get(podcastId) ?? "Podcast";
+
   const fetchFn = useServerFn(getEpisodes);
   const episodesQuery = useQuery({
     queryKey: ["episodes", ids],
@@ -114,9 +142,21 @@ function PodcastsPage() {
     refetchOnWindowFocus: false,
   });
 
+  const customFn = useServerFn(getCustomEpisodes);
+  const customQuery = useQuery({
+    queryKey: ["custom-episodes", customFeeds.map((f) => f.id)],
+    queryFn: () => customFn({ data: { feeds: customFeeds } }) as Promise<Episode[]>,
+    enabled: ready && customFeeds.length > 0,
+    staleTime: 15 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
   const allEpisodes = useMemo(
-    () => (episodesQuery.data ?? []).slice().sort((a, b) => b.publishedAt - a.publishedAt),
-    [episodesQuery.data],
+    () =>
+      [...(episodesQuery.data ?? []), ...(customQuery.data ?? [])].sort(
+        (a, b) => b.publishedAt - a.publishedAt,
+      ),
+    [episodesQuery.data, customQuery.data],
   );
 
   // Por defecto sólo los capítulos más recientes (últimas 48 h). El buscador
@@ -126,7 +166,7 @@ function PodcastsPage() {
     if (needle) {
       return allEpisodes.filter((ep) => {
         const pod = findPodcast(ep.podcastId);
-        return `${ep.title} ${ep.description} ${pod?.name ?? ""} ${pod?.publisher ?? ""}`
+        return `${ep.title} ${ep.description} ${nameOf(ep.podcastId)} ${pod?.publisher ?? ""}`
           .toLowerCase()
           .includes(needle);
       });
@@ -135,7 +175,7 @@ function PodcastsPage() {
     const recent = allEpisodes.filter((ep) => ep.publishedAt >= cutoff);
     // Si ningún programa ha publicado hoy, se muestran los últimos disponibles.
     return recent.length > 0 ? recent : allEpisodes.slice(0, 12);
-  }, [allEpisodes, query]);
+  }, [allEpisodes, query, customName]);
 
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
