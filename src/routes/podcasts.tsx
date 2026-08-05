@@ -392,18 +392,24 @@ function AudioPlayer({ episode, onClose }: { episode: Episode; onClose: () => vo
               type="range"
               min={0}
               max={duration || 0}
-              step={1}
+              step={0.5}
               value={current}
               aria-label="Progreso"
+              onInput={(e) => {
+                const v = Number(e.currentTarget.value);
+                setCurrent(v);
+                if (ref.current) ref.current.currentTime = v;
+              }}
               onChange={(e) => {
                 const v = Number(e.target.value);
                 setCurrent(v);
                 if (ref.current) ref.current.currentTime = v;
               }}
-              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-[var(--accent-brand)]"
+              className="h-2 flex-1 cursor-pointer touch-none appearance-none rounded-full bg-muted [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:shadow"
               style={{
                 background: `linear-gradient(to right, var(--accent-brand) ${pct}%, var(--muted) ${pct}%)`,
               }}
+
             />
             <span className="w-9 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
               {fmtTime(duration)}
