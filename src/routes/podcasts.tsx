@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { rememberSection } from "@/lib/section";
-import { fetchWeather, type Weather } from "@/lib/weather";
+import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { WeatherWidget } from "@/components/weather-widget";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
 import {
@@ -83,7 +83,11 @@ function PodcastsPage() {
 
   useEffect(() => {
     rememberSection("podcasts");
-    fetchWeather().then(setWeather).catch(() => setWeather(null));
+    const last = cachedWeather();
+    if (last) setWeather(last);
+    fetchWeather()
+      .then((w) => setWeather(w ?? last ?? null))
+      .catch(() => setWeather(last ?? null));
     setCustom(loadCustom(CUSTOM_PODCAST_KEY));
     setCustomReady(true);
     try {

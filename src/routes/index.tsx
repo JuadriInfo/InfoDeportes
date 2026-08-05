@@ -45,7 +45,7 @@ import {
   type CustomSource,
 } from "@/lib/custom-sources";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
-import { fetchWeather, type Weather } from "@/lib/weather";
+import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { WeatherWidget } from "@/components/weather-widget";
 import { useTranslatedArticles } from "@/lib/translate";
 import { lastSection, rememberSection } from "@/lib/section";
@@ -215,7 +215,11 @@ function InfoFiltro() {
   }, [navigate]);
 
   useEffect(() => {
-    fetchWeather().then(setWeather).catch(() => setWeather(null));
+    const last = cachedWeather();
+    if (last) setWeather(last);
+    fetchWeather()
+      .then((w) => setWeather(w ?? last ?? null))
+      .catch(() => setWeather(last ?? null));
   }, []);
 
   // Fuentes que el usuario ha añadido a mano (sólo en este dispositivo).
