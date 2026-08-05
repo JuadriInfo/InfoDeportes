@@ -45,6 +45,7 @@ import {
   type CustomSource,
 } from "@/lib/custom-sources";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
+import { useOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { WeatherWidget } from "@/components/weather-widget";
 import { useTranslatedArticles } from "@/lib/translate";
@@ -270,10 +271,12 @@ function InfoFiltro() {
     refetchOnWindowFocus: false,
   });
 
-  const rawArticles: Article[] = useMemo(
+  const liveArticles: Article[] = useMemo(
     () => [...(articlesQuery.data ?? []), ...(customQuery.data ?? [])],
     [articlesQuery.data, customQuery.data],
   );
+  // Copia local: la portada sigue disponible sin conexión.
+  const rawArticles = useOfflineData<Article>("articles", liveArticles);
   const articles = useTranslatedArticles(rawArticles, translate);
 
   // Vigilancia en segundo plano de avisos de máxima urgencia.
