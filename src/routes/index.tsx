@@ -345,6 +345,9 @@ function InfoFiltro() {
           setFont={setFont}
           notif={notif}
           setNotif={setNotif}
+          notifDenied={notifDenied}
+          setNotifDenied={setNotifDenied}
+
           translate={translate}
           setTranslate={setTranslate}
           onClose={() => setShowConfig(false)}
