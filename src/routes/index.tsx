@@ -216,6 +216,11 @@ function InfoFiltro() {
   const rawArticles: Article[] = useMemo(() => articlesQuery.data ?? [], [articlesQuery.data]);
   const articles = useTranslatedArticles(rawArticles, translate);
 
+  // Vigilancia en segundo plano de avisos de máxima urgencia.
+  useCriticalAlerts(rawArticles, notif);
+
+
+
   const visibleArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
     return articles
