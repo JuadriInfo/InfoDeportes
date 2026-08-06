@@ -75,10 +75,13 @@ export const getSourcesStatus = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { validIds } = await import("./feeds.server");
     const valid = validIds(data.sourceIds);
-    const supabase = await publicClient();
-    const { data: rows } = await supabase
+    // La tabla de estado es interna (solo el panel de administración la ve al
+    // completo). Aquí se lee en el servidor y se devuelve una versión reducida:
+    // sin estrategias de descarga, cachés ni mensajes de error internos.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows } = await supabaseAdmin
       .from("feed_sources_status")
-      .select("source_id, ok, count, strategy, error, fetched_at")
+      .select("source_id, ok, count, fetched_at")
       .in("source_id", valid);
 
     const byId = new Map((rows ?? []).map((r) => [String(r.source_id), r]));
@@ -88,12 +91,17 @@ export const getSourcesStatus = createServerFn({ method: "GET" })
         sourceId: id,
         ok: Boolean(r?.ok),
         count: Number(r?.count ?? 0),
-        strategy: (r?.strategy as string | null) ?? null,
-        error: r ? ((r.error as string | null) ?? null) : "Sin datos todavía",
+        strategy: null as string | null,
+        error: r
+          ? r.ok
+            ? null
+            : "No disponible ahora mismo"
+          : "Sin datos todavía",
         fetchedAt: r ? new Date(String(r.fetched_at)).getTime() : Date.now(),
       };
     });
   });
+
 
 export const retrySource = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ sourceId: z.string() }).parse(data))
