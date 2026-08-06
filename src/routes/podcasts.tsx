@@ -333,6 +333,7 @@ function PodcastsPage() {
             setDetail({
               id: playing.podcastId,
               name: nameOf(playing.podcastId),
+              openList: true,
               ...(c ? { feedUrl: c.url } : {}),
             });
           }}
@@ -349,6 +350,7 @@ function PodcastsPage() {
             if (playing?.id !== ep.id) setPlaying(ep);
           }}
           activeId={playing?.id ?? null}
+          openList={detail.openList ?? false}
         />
       )}
 
@@ -779,6 +781,7 @@ function PodcastDetail({
   onClose,
   onPlay,
   activeId,
+  openList = false,
 }: {
   podcastId: string;
   name: string;
@@ -786,9 +789,10 @@ function PodcastDetail({
   onClose: () => void;
   onPlay: (ep: Episode) => void;
   activeId: string | null;
+  openList?: boolean;
 }) {
   const load = useServerFn(getPodcastShow);
-  const [showList, setShowList] = useState(false);
+  const [showList, setShowList] = useState(openList);
   const [visible, setVisible] = useState(20);
 
   const query = useQuery({
