@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerificacionRouteImport } from './routes/verificacion'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ArticleRouteImport } from './routes/article'
@@ -21,6 +22,11 @@ import { Route as ApiPublicHooksIngestFeedsRouteImport } from './routes/api/publ
 const VerificacionRoute = VerificacionRouteImport.update({
   id: '/verificacion',
   path: '/verificacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PodcastsRoute = PodcastsRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/article': typeof ArticleRoute
   '/auth': typeof AuthRoute
   '/podcasts': typeof PodcastsRoute
+  '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/article': typeof ArticleRoute
   '/auth': typeof AuthRoute
   '/podcasts': typeof PodcastsRoute
+  '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/article': typeof ArticleRoute
   '/auth': typeof AuthRoute
   '/podcasts': typeof PodcastsRoute
+  '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
     | '/article'
     | '/auth'
     | '/podcasts'
+    | '/privacy'
     | '/verificacion'
     | '/admin'
     | '/api/public/hooks/ingest-feeds'
@@ -104,6 +114,7 @@ export interface FileRouteTypes {
     | '/article'
     | '/auth'
     | '/podcasts'
+    | '/privacy'
     | '/verificacion'
     | '/admin'
     | '/api/public/hooks/ingest-feeds'
@@ -114,6 +125,7 @@ export interface FileRouteTypes {
     | '/article'
     | '/auth'
     | '/podcasts'
+    | '/privacy'
     | '/verificacion'
     | '/_authenticated/admin'
     | '/api/public/hooks/ingest-feeds'
@@ -125,6 +137,7 @@ export interface RootRouteChildren {
   ArticleRoute: typeof ArticleRoute
   AuthRoute: typeof AuthRoute
   PodcastsRoute: typeof PodcastsRoute
+  PrivacyRoute: typeof PrivacyRoute
   VerificacionRoute: typeof VerificacionRoute
   ApiPublicHooksIngestFeedsRoute: typeof ApiPublicHooksIngestFeedsRoute
 }
@@ -136,6 +149,13 @@ declare module '@tanstack/react-router' {
       path: '/verificacion'
       fullPath: '/verificacion'
       preLoaderRoute: typeof VerificacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/podcasts': {
@@ -207,6 +227,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArticleRoute: ArticleRoute,
   AuthRoute: AuthRoute,
   PodcastsRoute: PodcastsRoute,
+  PrivacyRoute: PrivacyRoute,
   VerificacionRoute: VerificacionRoute,
   ApiPublicHooksIngestFeedsRoute: ApiPublicHooksIngestFeedsRoute,
 }
