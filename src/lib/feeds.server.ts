@@ -66,28 +66,42 @@ function firstImage(html: string | undefined): string | undefined {
   return m ? (m[1] ?? m[0]) : undefined;
 }
 
+// Hosts que sólo sirven píxeles de seguimiento o vídeos: nunca son la foto.
+const NOT_AN_IMAGE =
+  /(imrworldwide\.com|scorecardresearch\.com|doubleclick\.net|google-analytics\.com|youtube\.com|youtu\.be|feedburner|feeds\.feedburner|pixel\.|\/beacon)/i;
+
 // Normaliza la imagen del RSS. IMPORTANTE: se toca lo mínimo imprescindible.
-// Reescribir los recortes de los CDN (por ejemplo /640x360/ → /1200x675/) o
-// forzar parámetros de tamaño provocaba respuestas 400/404 en varios medios y
-// era la causa de que muchas fotos no se vieran en las tarjetas.
+// Reescribir los recortes del CDN (por ejemplo /640x360/ → /1200x675/) o volver
+// a codificar la query rompía las URLs firmadas de varios medios (respuestas
+// 400/404): ésa era la causa de que muchas fotos no se vieran en las tarjetas.
 export function upgradeImage(url: string | undefined): string | undefined {
   if (!url) return undefined;
-  let out = url.trim().replace(/^http:\/\//i, "https://");
-  if (!/^https:\/\//i.test(out)) return undefined;
+  // Los feeds suelen escapar los & como &amp; dentro de los atributos.
+  let out = decodeEntities(url.trim()).replace(/^http:\/\//i, "https://");
+  if (!/^https:\/\/\S+$/i.test(out)) return undefined;
+  if (NOT_AN_IMAGE.test(out)) return undefined;
+
+  let path = "";
   try {
-    const u = new URL(out);
-    // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (versión original).
-    u.pathname = u.pathname.replace(
-      /(fotonoticia_\d+)(?:_\d+)*(\.(?:jpe?g|png|webp))$/i,
-      "$1_1200$2",
-    );
-    out = u.toString();
+    path = new URL(out).pathname;
   } catch {
-    // URL relativa o inválida: se descarta para no romper la tarjeta.
     return undefined;
   }
+  // Se exige que parezca una imagen: extensión conocida o ruta de CDN de fotos.
+  const looksLikeImage =
+    /\.(jpe?g|png|webp|avif|gif)($|[?#])/i.test(out) ||
+    /(img|image|imagen|foto|media|photo|clip|thumb|multimedia|files|uploads)/i.test(path);
+  if (!looksLikeImage) return undefined;
+
+  // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (versión original).
+  // Se hace sobre la cadena, sin reconstruir la URL, para no re-codificarla.
+  out = out.replace(
+    /(fotonoticia_\d+)(?:_\d+)*(\.(?:jpe?g|png|webp))/i,
+    "$1_1200$2",
+  );
   return out;
 }
+
 
 
 
