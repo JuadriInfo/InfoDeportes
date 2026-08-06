@@ -202,10 +202,22 @@ export function extractItems(sourceId: string, xml: string): Article[] {
       const rawTitle = textOf(it.title);
       if (!rawTitle) continue;
       const desc = textOf(it.description ?? it.summary ?? it["content:encoded"] ?? it.content);
+      // Atom (El Confidencial y otros) trae varios <link>: hay que quedarse con
+      // el rel="alternate" en HTML, no con el enclosure de la imagen.
+      const links = asArray(it.link);
+      const alternate =
+        links.find(
+          (l: any) =>
+            typeof l === "object" &&
+            (l["@_rel"] ?? "alternate") === "alternate" &&
+            typeof l["@_href"] === "string",
+        ) ?? links.find((l: any) => typeof l === "object" && typeof l["@_href"] === "string");
       const link =
-        textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
+        (alternate ? String((alternate as any)["@_href"]) : "") ||
+        (typeof links[0] === "string" ? String(links[0]) : "") ||
         textOf(it.guid) ||
         "";
+
       const image = pickImage(it, desc);
       const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
       const title = stripHtml(rawTitle);
