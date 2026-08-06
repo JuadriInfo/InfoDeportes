@@ -15,8 +15,11 @@ import {
   adminStatus,
   adminRecheck,
   adminRecheckAllPodcasts,
+  listContactMessages,
+  deleteContactMessage,
   type SubmissionRow,
   type UnifiedStatus,
+  type ContactRow,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -40,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<"sources" | "status">("sources");
+  const [tab, setTab] = useState<"sources" | "status" | "contact">("sources");
 
   const checkFn = useServerFn(checkAdmin);
   const access = useQuery({
@@ -105,6 +108,7 @@ function AdminPage() {
             [
               ["sources", "Fuentes de usuarios"],
               ["status", "Estado de fuentes"],
+              ["contact", "Mensajes"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -122,7 +126,13 @@ function AdminPage() {
           ))}
         </div>
 
-        {tab === "sources" ? <SubmissionsPanel /> : <StatusPanel />}
+        {tab === "sources" ? (
+          <SubmissionsPanel />
+        ) : tab === "status" ? (
+          <StatusPanel />
+        ) : (
+          <ContactPanel />
+        )}
       </div>
     </div>
   );
@@ -336,5 +346,70 @@ function StatusPanel() {
         </ul>
       )}
     </div>
+  );
+}
+
+function ContactPanel() {
+  const listFn = useServerFn(listContactMessages);
+  const deleteFn = useServerFn(deleteContactMessage);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const q = useQuery({
+    queryKey: ["admin-contact"],
+    queryFn: () => listFn({}) as Promise<ContactRow[]>,
+  });
+
+  const rows = q.data ?? [];
+
+  if (q.isLoading) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+
+  if (rows.length === 0) {
+    return (
+      <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        Todavía no hay mensajes del formulario de contacto.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="space-y-2">
+      {rows.map((r) => (
+        <li key={r.id} className="rounded-2xl border border-border bg-card p-3">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{r.name}</p>
+              <a
+                href={`mailto:${r.email}`}
+                className="truncate text-xs text-accent-brand underline"
+              >
+                {r.email}
+              </a>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                {r.message}
+              </p>
+              <p className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+                {new Date(r.createdAt).toLocaleString("es-ES")}
+              </p>
+            </div>
+            <button
+              aria-label="Eliminar mensaje"
+              disabled={busy === r.id}
+              onClick={async () => {
+                setBusy(r.id);
+                try {
+                  await deleteFn({ data: { id: r.id } });
+                  await q.refetch();
+                } finally {
+                  setBusy(null);
+                }
+              }}
+              className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

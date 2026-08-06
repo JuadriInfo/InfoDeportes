@@ -45,6 +45,7 @@ export const SOURCES: Source[] = [
   { id: "publico", name: "Público", category: "Nacionales", feed: "https://news.google.com/rss/search?q=site%3Apublico.es+when%3A1d&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.publico.es", todayOnly: true },
   { id: "lamarea", name: "La Marea", category: "Nacionales", feed: "https://www.lamarea.com/feed/", site: "https://www.lamarea.com" },
   { id: "elplural", name: "El Plural", category: "Nacionales", feed: "https://www.elplural.com/uploads/feeds/feed_elplural_es.xml", site: "https://www.elplural.com" },
+  { id: "infolibre", name: "infoLibre", category: "Nacionales", feed: "https://www.infolibre.es/rss/", site: "https://www.infolibre.es" },
   // Internacionales
   { id: "bbc", name: "BBC Mundo", category: "Internacionales", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", site: "https://www.bbc.com/mundo" },
   { id: "aljazeera", name: "Al Jazeera", category: "Internacionales", feed: "https://www.aljazeera.com/xml/rss/all.xml", site: "https://www.aljazeera.com", lang: "en" },
@@ -64,6 +65,9 @@ export const SOURCES: Source[] = [
   { id: "kyodo", name: "Kyodo News", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Akyodonews.net&hl=es&gl=ES&ceid=ES%3Aes", site: "https://english.kyodonews.net" },
   { id: "yonhap", name: "Yonhap News Agency", category: "Agencias", feed: "https://sp.yna.co.kr/RSS/news.xml", site: "https://sp.yna.co.kr" },
   { id: "agenciabrasil", name: "Agencia Brasil", category: "Agencias", feed: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", site: "https://agenciabrasil.ebc.com.br", lang: "pt" },
+  { id: "reuters", name: "Reuters", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Areuters.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.reuters.com", lang: "en" },
+  { id: "efe", name: "Agencia EFE", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Aefe.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://efe.com" },
+
 
   // Verificación / Fact-checking
   { id: "maldita", name: "Maldita.es", category: "Verificación", feed: "https://maldita.es/feed", site: "https://maldita.es" },
