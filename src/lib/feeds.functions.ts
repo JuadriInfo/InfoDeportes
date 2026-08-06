@@ -106,9 +106,22 @@ export const getSourcesStatus = createServerFn({ method: "GET" })
 export const retrySource = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ sourceId: z.string() }).parse(data))
   .handler(async ({ data }) => {
+    const { validIds } = await import("./feeds.server");
+    const [valid] = validIds([data.sourceId]);
+    if (!valid) throw new Error("Fuente desconocida");
     const { ingestSource } = await import("./ingest.server");
-    return ingestSource(data.sourceId, true);
+    const r = await ingestSource(valid, true);
+    // Respuesta sin detalles internos (estrategia de descarga o error técnico).
+    return {
+      sourceId: r.sourceId,
+      ok: r.ok,
+      count: r.count,
+      strategy: null as string | null,
+      error: r.ok ? null : "No disponible ahora mismo",
+      fetchedAt: r.fetchedAt,
+    };
   });
+
 
 // Fuentes que el usuario añade a mano: no se guardan en la base de datos,
 // se descargan al vuelo con el mismo motor anti-bloqueo.
