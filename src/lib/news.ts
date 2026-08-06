@@ -38,7 +38,7 @@ export const SOURCES: Source[] = [
   { id: "elespanol", name: "El Español", category: "Nacionales", feed: "https://www.elespanol.com/rss/", site: "https://www.elespanol.com" },
   
   { id: "20minutos", name: "20 Minutos", category: "Nacionales", feed: "https://www.20minutos.es/rss/", site: "https://www.20minutos.es" },
-  { id: "elconfidencial", name: "El Confidencial", category: "Nacionales", feed: "https://rss.elconfidencial.com/espana/", site: "https://www.elconfidencial.com", todayOnly: true },
+  { id: "elconfidencial", name: "El Confidencial", category: "Nacionales", feed: "https://news.google.com/rss/search?q=site%3Aelconfidencial.com+when%3A1d&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.elconfidencial.com", todayOnly: true },
   { id: "elperiodico", name: "El Periódico", category: "Nacionales", feed: "https://news.google.com/rss/search?q=site%3Aelperiodico.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.elperiodico.com" },
   { id: "lavanguardia", name: "La Vanguardia", category: "Nacionales", feed: "https://www.lavanguardia.com/rss/home.xml", site: "https://www.lavanguardia.com" },
   { id: "eldiario", name: "elDiario.es", category: "Nacionales", feed: "https://www.eldiario.es/rss/", site: "https://www.eldiario.es" },
