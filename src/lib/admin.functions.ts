@@ -6,15 +6,30 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const ADMIN_EMAIL = "juadristudio@gmail.com";
 
 async function assertAdmin(context: {
-  supabase: { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown }> };
+  supabase: {
+    from: (t: string) => {
+      select: (c: string) => {
+        eq: (
+          c: string,
+          v: string,
+        ) => {
+          eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: unknown }> };
+        };
+      };
+    };
+  };
   userId: string;
   claims: Record<string, unknown>;
 }): Promise<void> {
-  const { data } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (data === true) return;
+  // Comprobación del rol con el cliente autenticado: las reglas de acceso solo
+  // dejan ver al usuario sus propios roles, así que nadie puede suplantar a otro.
+  const { data } = await context.supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", context.userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  if (data) return;
 
   // Alta inicial: el correo del propietario recibe el rol la primera vez.
   const email = String(context.claims["email"] ?? "").toLowerCase();
@@ -27,6 +42,7 @@ async function assertAdmin(context: {
   }
   throw new Error("Acceso restringido");
 }
+
 
 export const checkAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
