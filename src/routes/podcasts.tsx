@@ -78,7 +78,7 @@ function PodcastsPage() {
   const [playing, setPlaying] = useState<Episode | null>(null);
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<
-    { id: string; name: string; feedUrl?: string } | null
+    { id: string; name: string; feedUrl?: string; openList?: boolean } | null
   >(null);
 
 
