@@ -13,7 +13,9 @@ import { Route as VerificacionRouteImport } from './routes/verificacion'
 import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ArticleRouteImport } from './routes/article'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiPublicHooksIngestFeedsRouteImport } from './routes/api/public/hooks/ingest-feeds'
 
 const VerificacionRoute = VerificacionRouteImport.update({
@@ -36,10 +38,19 @@ const ArticleRoute = ArticleRouteImport.update({
   path: '/article',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiPublicHooksIngestFeedsRoute =
   ApiPublicHooksIngestFeedsRouteImport.update({
@@ -54,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/podcasts': typeof PodcastsRoute
   '/verificacion': typeof VerificacionRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRoutesByTo {
@@ -62,15 +74,18 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/podcasts': typeof PodcastsRoute
   '/verificacion': typeof VerificacionRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/article': typeof ArticleRoute
   '/auth': typeof AuthRoute
   '/podcasts': typeof PodcastsRoute
   '/verificacion': typeof VerificacionRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRouteTypes {
@@ -81,6 +96,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/podcasts'
     | '/verificacion'
+    | '/admin'
     | '/api/public/hooks/ingest-feeds'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -89,19 +105,23 @@ export interface FileRouteTypes {
     | '/auth'
     | '/podcasts'
     | '/verificacion'
+    | '/admin'
     | '/api/public/hooks/ingest-feeds'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/article'
     | '/auth'
     | '/podcasts'
     | '/verificacion'
+    | '/_authenticated/admin'
     | '/api/public/hooks/ingest-feeds'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ArticleRoute: typeof ArticleRoute
   AuthRoute: typeof AuthRoute
   PodcastsRoute: typeof PodcastsRoute
@@ -139,12 +159,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArticleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/hooks/ingest-feeds': {
       id: '/api/public/hooks/ingest-feeds'
@@ -156,8 +190,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ArticleRoute: ArticleRoute,
   AuthRoute: AuthRoute,
   PodcastsRoute: PodcastsRoute,
