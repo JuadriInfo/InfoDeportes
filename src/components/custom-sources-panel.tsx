@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Plus, Trash2, AlertTriangle } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { recordSubmission } from "@/lib/submissions.functions";
 import {
   CUSTOM_WARNING,
   makeCustom,
   type CustomSource,
 } from "@/lib/custom-sources";
+
 
 export function CustomSourcesPanel({
   items,
