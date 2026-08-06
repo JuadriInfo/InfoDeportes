@@ -66,38 +66,29 @@ function firstImage(html: string | undefined): string | undefined {
   return m ? (m[1] ?? m[0]) : undefined;
 }
 
-// Sube la calidad de las miniaturas: muchos medios (Europa Press, 20minutos,
-// La Vanguardia...) publican en el RSS una versión reducida de la foto real.
+// Normaliza la imagen del RSS. IMPORTANTE: se toca lo mínimo imprescindible.
+// Reescribir los recortes de los CDN (por ejemplo /640x360/ → /1200x675/) o
+// forzar parámetros de tamaño provocaba respuestas 400/404 en varios medios y
+// era la causa de que muchas fotos no se vieran en las tarjetas.
 export function upgradeImage(url: string | undefined): string | undefined {
   if (!url) return undefined;
   let out = url.trim().replace(/^http:\/\//i, "https://");
+  if (!/^https:\/\//i.test(out)) return undefined;
   try {
     const u = new URL(out);
-    // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (original)
+    // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (versión original).
     u.pathname = u.pathname.replace(
       /(fotonoticia_\d+)(?:_\d+)*(\.(?:jpe?g|png|webp))$/i,
       "$1_1200$2",
     );
-    // Recortes por ruta tipo /640x360/ o /thumb/300/
-    u.pathname = u.pathname.replace(/\/\d{2,4}x\d{2,4}\//g, "/1200x675/");
-    // Parámetros de redimensionado con valores pequeños.
-    for (const p of ["w", "width", "maxwidth", "mw"]) {
-      const v = Number(u.searchParams.get(p));
-      if (v && v < 1000) u.searchParams.set(p, "1200");
-    }
-    for (const p of ["h", "height", "maxheight"]) {
-      if (u.searchParams.has(p)) u.searchParams.delete(p);
-    }
-    for (const p of ["q", "quality"]) {
-      const v = Number(u.searchParams.get(p));
-      if (v && v < 80) u.searchParams.set(p, "85");
-    }
     out = u.toString();
   } catch {
-    // URL relativa o inválida: se devuelve tal cual.
+    // URL relativa o inválida: se descarta para no romper la tarjeta.
+    return undefined;
   }
   return out;
 }
+
 
 
 function asArray<T>(v: T | T[] | undefined): T[] {
