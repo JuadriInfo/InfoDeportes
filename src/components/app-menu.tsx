@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Menu, X, Shield, Info, Mail, ShieldCheck } from "lucide-react";
 
 import { checkAdmin } from "@/lib/admin.functions";
@@ -39,8 +40,10 @@ export function AppMenu() {
         <Menu className="h-5 w-5" />
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-[60] flex">
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex">
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setOpen(false)}
@@ -87,8 +90,9 @@ export function AppMenu() {
               )}
             </ul>
           </nav>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
