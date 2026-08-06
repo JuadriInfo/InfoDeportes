@@ -65,6 +65,9 @@ export const SOURCES: Source[] = [
   { id: "kyodo", name: "Kyodo News", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Akyodonews.net&hl=es&gl=ES&ceid=ES%3Aes", site: "https://english.kyodonews.net" },
   { id: "yonhap", name: "Yonhap News Agency", category: "Agencias", feed: "https://sp.yna.co.kr/RSS/news.xml", site: "https://sp.yna.co.kr" },
   { id: "agenciabrasil", name: "Agencia Brasil", category: "Agencias", feed: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", site: "https://agenciabrasil.ebc.com.br", lang: "pt" },
+  { id: "reuters", name: "Reuters", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Areuters.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.reuters.com", lang: "en" },
+  { id: "efe", name: "Agencia EFE", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Aefe.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://efe.com" },
+
 
   // Verificación / Fact-checking
   { id: "maldita", name: "Maldita.es", category: "Verificación", feed: "https://maldita.es/feed", site: "https://maldita.es" },
