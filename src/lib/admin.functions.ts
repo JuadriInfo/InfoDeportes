@@ -126,6 +126,43 @@ export const deleteSubmission = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export interface ContactRow {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  createdAt: number;
+}
+
+export const listContactMessages = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ContactRow[]> => {
+    await assertAdmin(context as never);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("contact_messages")
+      .select("id, name, email, message, created_at")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    return (data ?? []).map((r) => ({
+      id: String(r.id),
+      name: String(r.name ?? ""),
+      email: String(r.email ?? ""),
+      message: String(r.message ?? ""),
+      createdAt: new Date(String(r.created_at)).getTime(),
+    }));
+  });
+
+export const deleteContactMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context as never);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("contact_messages").delete().eq("id", data.id);
+    return { ok: true as const };
+  });
+
 export interface UnifiedStatus {
   id: string;
   name: string;
