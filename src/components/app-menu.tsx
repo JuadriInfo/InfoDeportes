@@ -18,11 +18,22 @@ export function AppMenu() {
 
   const access = useQuery({
     queryKey: ["admin-access"],
-    queryFn: () => checkFn({}).catch(() => ({ admin: false })) as Promise<{ admin: boolean }>,
+    queryFn: async (): Promise<{ admin: boolean }> => {
+      // Sin sesión activa no llamamos al servidor: evitaría un error 401.
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return { admin: false };
+      try {
+        return (await checkFn({})) as { admin: boolean };
+      } catch {
+        return { admin: false };
+      }
+    },
     staleTime: 5 * 60_000,
     retry: false,
     enabled: open,
   });
+
 
   const items = [
     { to: "/privacy", label: "Política de privacidad", icon: Shield },
