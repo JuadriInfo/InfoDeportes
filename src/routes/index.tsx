@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -16,10 +16,8 @@ import {
   Type,
   Bell,
   ArrowUp,
-  RefreshCw,
   CheckCircle2,
   AlertTriangle,
-  Activity,
   Languages,
 } from "lucide-react";
 import {
@@ -33,8 +31,6 @@ import {
 } from "@/lib/news";
 import {
   getArticles,
-  getSourcesStatus,
-  retrySource,
   getCustomArticles,
 } from "@/lib/feeds.functions";
 import {
@@ -47,6 +43,7 @@ import {
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
 import { useOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
+import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
 import { useTranslatedArticles } from "@/lib/translate";
 import { lastSection, rememberSection } from "@/lib/section";
@@ -316,10 +313,13 @@ function InfoFiltro() {
         {/* Sticky header */}
         <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
           <header className="mb-3 flex items-start justify-between gap-2">
-            <h1 className="truncate pt-1 text-3xl font-black tracking-tight">
-              <span className="text-white">Info</span>
-              <span className="text-accent-brand">Filtro</span>
-            </h1>
+            <div className="flex min-w-0 items-start gap-2">
+              <AppMenu />
+              <h1 className="truncate pt-1 text-3xl font-black tracking-tight">
+                <span className="text-white">Info</span>
+                <span className="text-accent-brand">Filtro</span>
+              </h1>
+            </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
               <WeatherWidget weather={weather} />
               <div className="flex shrink-0 items-center gap-2">
@@ -750,9 +750,6 @@ function ConfigSheet({
               </div>
             </div>
           </section>
-
-          {/* Estado y diagnóstico */}
-          <SourceDiagnostics ids={[...local].filter((id) => !id.startsWith("custom:"))} />
 
           {/* Fuentes */}
           <section>
