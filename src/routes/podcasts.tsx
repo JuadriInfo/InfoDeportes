@@ -25,7 +25,7 @@ import {
   type Episode,
   type PodcastCategory,
 } from "@/lib/podcasts";
-import { getEpisodes, getCustomEpisodes } from "@/lib/podcasts.functions";
+import { getEpisodes, getCustomEpisodes, getPodcastShow } from "@/lib/podcasts.functions";
 import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +76,9 @@ function PodcastsPage() {
   const [showConfig, setShowConfig] = useState(false);
   const [playing, setPlaying] = useState<Episode | null>(null);
   const [query, setQuery] = useState("");
+  const [detail, setDetail] = useState<
+    { id: string; name: string; feedUrl?: string } | null
+  >(null);
 
 
   const [weather, setWeather] = useState<Weather | null>(null);
@@ -257,6 +260,37 @@ function PodcastsPage() {
 
         </div>
 
+        {selected.size > 0 && (
+          <div className="pt-4">
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Mis programas
+            </h2>
+            <ul className="flex snap-x gap-2 overflow-x-auto pb-1">
+              {[...selected].map((id) => {
+                const known = findPodcast(id);
+                const c = custom.find((x) => x.id === id);
+                if (!known && !c) return null;
+                return (
+                  <li key={id} className="snap-start">
+                    <button
+                      onClick={() =>
+                        setDetail({
+                          id,
+                          name: known?.name ?? c?.name ?? "Podcast",
+                          ...(c ? { feedUrl: c.url } : {}),
+                        })
+                      }
+                      className="whitespace-nowrap rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:border-accent-brand/50"
+                    >
+                      {known?.name ?? c?.name}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
         <div className="pt-4">
           {selected.size === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
@@ -321,6 +355,19 @@ function PodcastsPage() {
           episode={playing}
           sourceName={nameOf(playing.podcastId)}
           onClose={() => setPlaying(null)}
+        />
+      )}
+
+      {detail && (
+        <PodcastDetail
+          podcastId={detail.id}
+          name={detail.name}
+          {...(detail.feedUrl ? { feedUrl: detail.feedUrl } : {})}
+          onClose={() => setDetail(null)}
+          onPlay={(ep) => {
+            if (playing?.id !== ep.id) setPlaying(ep);
+          }}
+          activeId={playing?.id ?? null}
         />
       )}
 
@@ -725,6 +772,146 @@ function PodcastConfig({
             Guardar
           </Button>
         </footer>
+      </div>
+    </div>
+  );
+}
+
+
+// Ficha de un programa: cabecera limpia (portada, título y descripción) y, bajo
+// demanda, el listado completo y compacto de episodios anteriores.
+function PodcastDetail({
+  podcastId,
+  name,
+  feedUrl,
+  onClose,
+  onPlay,
+  activeId,
+}: {
+  podcastId: string;
+  name: string;
+  feedUrl?: string;
+  onClose: () => void;
+  onPlay: (ep: Episode) => void;
+  activeId: string | null;
+}) {
+  const load = useServerFn(getPodcastShow);
+  const [showList, setShowList] = useState(false);
+  const [visible, setVisible] = useState(20);
+
+  const query = useQuery({
+    queryKey: ["podcast-show", podcastId],
+    queryFn: () =>
+      load({ data: { podcastId, ...(feedUrl ? { feedUrl, name } : {}), limit: 150 } }),
+    staleTime: 5 * 60_000,
+  });
+
+  const show = query.data?.show;
+  const episodes = query.data?.episodes ?? [];
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+      <div className="mx-auto max-w-2xl px-4 pb-24 pt-5">
+        <div className="mb-4 flex items-center justify-between">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Volver
+          </button>
+          <button
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="rounded-full p-2 text-muted-foreground hover:bg-muted"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="rounded-3xl border border-border bg-card p-5 text-center">
+          <div className="mx-auto h-32 w-32 overflow-hidden rounded-2xl bg-muted">
+            {show?.image ? (
+              <img
+                src={show.image}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">
+                <Headphones className="h-10 w-10 text-muted-foreground" />
+              </div>
+            )}
+          </div>
+          <h1 className="mt-4 text-xl font-bold">{show?.title ?? name}</h1>
+          {show?.publisher && (
+            <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-accent-brand">
+              {show.publisher}
+            </p>
+          )}
+          {show?.description && (
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              {show.description}
+            </p>
+          )}
+          {query.isLoading && (
+            <p className="mt-3 text-sm text-muted-foreground">Cargando programa…</p>
+          )}
+        </div>
+
+        {!showList ? (
+          <Button
+            onClick={() => setShowList(true)}
+            disabled={query.isLoading || episodes.length === 0}
+            className="mt-5 w-full rounded-full"
+          >
+            Ver lista de episodios anteriores
+          </Button>
+        ) : (
+          <div className="mt-5">
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              Episodios anteriores
+            </h2>
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+              {episodes.slice(0, visible).map((ep, i) => (
+                <li key={ep.id} className="flex items-center gap-3 px-3 py-3">
+                  <span className="w-6 shrink-0 text-right text-xs font-bold text-muted-foreground">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-semibold">{ep.title}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {timeAgo(ep.publishedAt)}
+                      {formatDuration(ep.duration) ? ` · ${formatDuration(ep.duration)}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => onPlay(ep)}
+                    aria-label={`Reproducir ${ep.title}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                      activeId === ep.id
+                        ? "bg-accent-brand text-accent-brand-foreground"
+                        : "border border-border bg-background"
+                    }`}
+                  >
+                    <Play className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {visible < episodes.length && (
+              <Button
+                variant="outline"
+                onClick={() => setVisible((v) => v + 30)}
+                className="mt-3 w-full rounded-full"
+              >
+                Cargar más episodios
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

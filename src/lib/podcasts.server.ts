@@ -44,6 +44,19 @@ function clean(input: string): string {
     .trim();
 }
 
+export interface ShowInfo {
+  podcastId: string;
+  title: string;
+  description: string;
+  image?: string;
+  publisher?: string;
+}
+
+export interface ShowResult {
+  show: ShowInfo;
+  episodes: Episode[];
+}
+
 export async function fetchEpisodes(podcastId: string, limit = 20): Promise<Episode[]> {
   const pod = findPodcast(podcastId);
   if (!pod) return [];
@@ -56,13 +69,26 @@ export async function fetchEpisodesFrom(
   name: string,
   limit = 20,
 ): Promise<Episode[]> {
-  const pod = { feed: feedUrl, name };
+  return (await loadShow(podcastId, feedUrl, name, limit)).episodes;
+}
 
+// Descarga el feed y devuelve tanto la ficha del programa (portada, título y
+// descripción) como su lista de episodios.
+export async function loadShow(
+  podcastId: string,
+  feedUrl: string,
+  name: string,
+  limit = 20,
+): Promise<ShowResult> {
+  const empty: ShowResult = {
+    show: { podcastId, title: name, description: "" },
+    episodes: [],
+  };
 
   let xml = "";
   for (const build of URLS) {
     try {
-      const res = await fetch(build(pod.feed), {
+      const res = await fetch(build(feedUrl), {
         headers: BROWSER_HEADERS,
         redirect: "follow",
         signal: AbortSignal.timeout(15_000),
@@ -73,10 +99,10 @@ export async function fetchEpisodesFrom(
       xml = body;
       break;
     } catch (e) {
-      console.warn(`[InfoFiltro] podcast "${pod.name}" falló:`, e);
+      console.warn(`[InfoFiltro] podcast "${name}" falló:`, e);
     }
   }
-  if (!xml) return [];
+  if (!xml) return empty;
 
   const doc = parser.parse(xml) as Record<string, any>;
   const channel = doc?.rss?.channel;
@@ -85,6 +111,16 @@ export async function fetchEpisodesFrom(
     upgradeImage(
       channel?.["itunes:image"]?.["@_href"] ?? textOf(channel?.image?.url),
     ) ?? undefined;
+
+  const show: ShowInfo = {
+    podcastId,
+    title: clean(textOf(channel?.title)) || name,
+    description: clean(
+      textOf(channel?.["itunes:summary"] ?? channel?.description ?? ""),
+    ).slice(0, 900),
+    image: showImage,
+    publisher: clean(textOf(channel?.["itunes:author"] ?? "")) || undefined,
+  };
 
   const out: Episode[] = [];
   for (let i = 0; i < items.length && out.length < limit; i++) {
@@ -99,19 +135,19 @@ export async function fetchEpisodesFrom(
       out.push({
         id: `${podcastId}-${i}`,
         podcastId,
-        title: clean(textOf(it.title)) || pod.name,
+        title: clean(textOf(it.title)) || name,
         description: clean(
           textOf(it["itunes:summary"] ?? it.description ?? ""),
         ).slice(0, 400),
         publishedAt: isNaN(published) ? Date.now() : published,
         audio,
-        image:
-          upgradeImage(it["itunes:image"]?.["@_href"]) ?? showImage,
+        image: upgradeImage(it["itunes:image"]?.["@_href"]) ?? showImage,
         duration: textOf(it["itunes:duration"]) || undefined,
       });
     } catch {
       continue;
     }
   }
-  return out.sort((a, b) => b.publishedAt - a.publishedAt);
+
+  return { show, episodes: out.sort((a, b) => b.publishedAt - a.publishedAt) };
 }

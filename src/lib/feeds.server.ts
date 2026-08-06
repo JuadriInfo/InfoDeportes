@@ -66,38 +66,43 @@ function firstImage(html: string | undefined): string | undefined {
   return m ? (m[1] ?? m[0]) : undefined;
 }
 
-// Sube la calidad de las miniaturas: muchos medios (Europa Press, 20minutos,
-// La Vanguardia...) publican en el RSS una versión reducida de la foto real.
+// Hosts que sólo sirven píxeles de seguimiento o vídeos: nunca son la foto.
+const NOT_AN_IMAGE =
+  /(imrworldwide\.com|scorecardresearch\.com|doubleclick\.net|google-analytics\.com|youtube\.com|youtu\.be|feedburner|feeds\.feedburner|pixel\.|\/beacon)/i;
+
+// Normaliza la imagen del RSS. IMPORTANTE: se toca lo mínimo imprescindible.
+// Reescribir los recortes del CDN (por ejemplo /640x360/ → /1200x675/) o volver
+// a codificar la query rompía las URLs firmadas de varios medios (respuestas
+// 400/404): ésa era la causa de que muchas fotos no se vieran en las tarjetas.
 export function upgradeImage(url: string | undefined): string | undefined {
   if (!url) return undefined;
-  let out = url.trim().replace(/^http:\/\//i, "https://");
+  // Los feeds suelen escapar los & como &amp; dentro de los atributos.
+  let out = decodeEntities(url.trim()).replace(/^http:\/\//i, "https://");
+  if (!/^https:\/\/\S+$/i.test(out)) return undefined;
+  if (NOT_AN_IMAGE.test(out)) return undefined;
+
+  let path = "";
   try {
-    const u = new URL(out);
-    // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (original)
-    u.pathname = u.pathname.replace(
-      /(fotonoticia_\d+)(?:_\d+)*(\.(?:jpe?g|png|webp))$/i,
-      "$1_1200$2",
-    );
-    // Recortes por ruta tipo /640x360/ o /thumb/300/
-    u.pathname = u.pathname.replace(/\/\d{2,4}x\d{2,4}\//g, "/1200x675/");
-    // Parámetros de redimensionado con valores pequeños.
-    for (const p of ["w", "width", "maxwidth", "mw"]) {
-      const v = Number(u.searchParams.get(p));
-      if (v && v < 1000) u.searchParams.set(p, "1200");
-    }
-    for (const p of ["h", "height", "maxheight"]) {
-      if (u.searchParams.has(p)) u.searchParams.delete(p);
-    }
-    for (const p of ["q", "quality"]) {
-      const v = Number(u.searchParams.get(p));
-      if (v && v < 80) u.searchParams.set(p, "85");
-    }
-    out = u.toString();
+    path = new URL(out).pathname;
   } catch {
-    // URL relativa o inválida: se devuelve tal cual.
+    return undefined;
   }
+  // Se exige que parezca una imagen: extensión conocida o ruta de CDN de fotos.
+  const looksLikeImage =
+    /\.(jpe?g|png|webp|avif|gif)($|[?#])/i.test(out) ||
+    /(img|image|imagen|foto|media|photo|clip|thumb|multimedia|files|uploads)/i.test(path);
+  if (!looksLikeImage) return undefined;
+
+  // Europa Press: fotonoticia_..._120.jpg → _1200.jpg (versión original).
+  // Se hace sobre la cadena, sin reconstruir la URL, para no re-codificarla.
+  out = out.replace(
+    /(fotonoticia_\d+)(?:_\d+)*(\.(?:jpe?g|png|webp))/i,
+    "$1_1200$2",
+  );
   return out;
 }
+
+
 
 
 function asArray<T>(v: T | T[] | undefined): T[] {
@@ -197,10 +202,22 @@ export function extractItems(sourceId: string, xml: string): Article[] {
       const rawTitle = textOf(it.title);
       if (!rawTitle) continue;
       const desc = textOf(it.description ?? it.summary ?? it["content:encoded"] ?? it.content);
+      // Atom (El Confidencial y otros) trae varios <link>: hay que quedarse con
+      // el rel="alternate" en HTML, no con el enclosure de la imagen.
+      const links = asArray(it.link);
+      const alternate =
+        links.find(
+          (l: any) =>
+            typeof l === "object" &&
+            (l["@_rel"] ?? "alternate") === "alternate" &&
+            typeof l["@_href"] === "string",
+        ) ?? links.find((l: any) => typeof l === "object" && typeof l["@_href"] === "string");
       const link =
-        textOf(it.link?.["@_href"] ? it.link["@_href"] : it.link) ||
+        (alternate ? String((alternate as any)["@_href"]) : "") ||
+        (typeof links[0] === "string" ? String(links[0]) : "") ||
         textOf(it.guid) ||
         "";
+
       const image = pickImage(it, desc);
       const publishedAt = parseDate(it.pubDate ?? it.published ?? it.updated);
       const title = stripHtml(rawTitle);

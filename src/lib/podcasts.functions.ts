@@ -49,3 +49,37 @@ export const getCustomEpisodes = createServerFn({ method: "POST" })
       .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
       .sort((a, b) => b.publishedAt - a.publishedAt);
   });
+
+// Ficha de un programa concreto: portada, título, descripción y su histórico
+// de episodios (para la lista "episodios anteriores").
+export const getPodcastShow = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        podcastId: z.string().max(300),
+        feedUrl: z.string().url().max(500).optional(),
+        name: z.string().max(80).optional(),
+        limit: z.number().int().min(1).max(300).default(150),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { PODCASTS } = await import("./podcasts");
+    const known = PODCASTS.find((p) => p.id === data.podcastId);
+    const feed = known?.feed ?? data.feedUrl;
+    if (!feed) return null;
+    const { loadShow } = await import("./podcasts.server");
+    const result = await loadShow(
+      data.podcastId,
+      feed,
+      known?.name ?? data.name ?? "Podcast",
+      data.limit,
+    );
+    return {
+      show: {
+        ...result.show,
+        publisher: known?.publisher ?? result.show.publisher ?? "",
+      },
+      episodes: result.episodes,
+    };
+  });

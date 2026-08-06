@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Plus, Trash2, AlertTriangle } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { recordSubmission } from "@/lib/submissions.functions";
 import {
   CUSTOM_WARNING,
   makeCustom,
   type CustomSource,
 } from "@/lib/custom-sources";
+
 
 export function CustomSourcesPanel({
   items,
@@ -28,6 +31,7 @@ export function CustomSourcesPanel({
   const [pendingDelete, setPendingDelete] = useState<CustomSource | null>(null);
 
   const label = kind === "news" ? "periódico" : "podcast";
+  const report = useServerFn(recordSubmission);
 
   const add = () => {
     const created = makeCustom(url, name);
@@ -41,10 +45,14 @@ export function CustomSourcesPanel({
     }
     setItems([...items, created]);
     onToggle(created.id);
+    // Aviso anónimo: sólo la dirección del feed, para saber qué medios se piden
+    // más y poder incorporarlos oficialmente. No se envía ningún dato personal.
+    void report({ data: { kind, url: created.url, name: created.name } }).catch(() => {});
     setUrl("");
     setName("");
     setError(null);
   };
+
 
   const remove = (item: CustomSource) => {
     setItems(items.filter((i) => i.id !== item.id));
