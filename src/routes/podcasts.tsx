@@ -139,6 +139,9 @@ function PodcastsPage() {
     if (ready && selected.size === 0) setShowConfig(true);
   }, [ready, selected.size]);
 
+  useEffect(() => {
+    if (playing && !selected.has(playing.podcastId)) setPlaying(null);
+  }, [selected, playing]);
   const ids = useMemo(
     () => [...selected].filter((id) => !id.startsWith("custom:")).sort(),
     [selected],
