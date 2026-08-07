@@ -17,6 +17,11 @@ const FRESH_MS = 20 * 60 * 1000;
 // Medios que bloquean con HTTP 429 (Público, AP, AFP, Kyodo, France 24…):
 // se refrescan mucho más despacio y entre medias se sirve la copia guardada.
 const FRESH_SLOW_MS = 45 * 60 * 1000;
+// Tras un intento fallido no se reintenta enseguida (espera creciente). Si el
+// medio respondió 429, la espera es mucho mayor.
+const RETRY_AFTER_FAIL_MS = 20 * 60 * 1000;
+const RETRY_AFTER_429_MS = 60 * 60 * 1000;
+
 
 // Día natural (AAAA-MM-DD) en la zona horaria española.
 function madridDay(ts: number): string {
