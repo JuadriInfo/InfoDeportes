@@ -215,6 +215,9 @@ function InfoFiltro() {
     const q = query.trim().toLowerCase();
     return articles
       .filter((a) => {
+        // Regla estricta: sólo se muestran las fuentes marcadas ahora mismo
+        // (incluida la copia sin conexión y las fuentes propias del usuario).
+        if (!selected.has(a.sourceId)) return false;
         if (activeSource !== "all" && a.sourceId !== activeSource) return false;
         if (q) {
           const hay = `${a.title} ${a.summary} ${nameOf(a.sourceId)}`.toLowerCase();
@@ -224,7 +227,8 @@ function InfoFiltro() {
       })
       // Mezcla total de medios, orden estricto por fecha real (más reciente primero).
       .sort((a, b) => b.publishedAt - a.publishedAt);
-  }, [articles, activeSource, query, customName]);
+  }, [articles, activeSource, query, customName, selected]);
+
 
   const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
