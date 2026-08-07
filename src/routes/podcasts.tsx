@@ -651,6 +651,11 @@ function PodcastConfig({
         </header>
 
         <div className="flex-1 space-y-2 overflow-y-auto px-5 py-4">
+          <p className="rounded-2xl border border-border bg-card p-3 text-xs leading-relaxed text-muted-foreground">
+            Selecciona o deselecciona cada podcast que desees ver en tu pantalla de inicio
+            y dale al botón guardar.
+          </p>
+
           {PODCAST_CATEGORIES.map((cat) => {
             const inCat = podcastsByCategory(cat);
             const open = openCat === cat;
