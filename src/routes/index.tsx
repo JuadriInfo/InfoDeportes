@@ -37,6 +37,8 @@ import { useOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
+import { BannerSlot } from "@/components/banner-slot";
+
 import { SecretAdmin, SECRET_PHRASE } from "@/components/secret-admin";
 import { useTranslatedArticles } from "@/lib/translate";
 import { rememberSection } from "@/lib/section";
@@ -240,39 +242,19 @@ function InfoFiltro() {
       <div className="mx-auto max-w-2xl px-4 pb-24">
         {/* Sticky header */}
         <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
-          <header className="mb-3 flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-start gap-2">
+          <header className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <AppMenu />
-              <h1 className="truncate pt-1 text-3xl font-black tracking-tight">
-                <span className="text-white">Info</span>
+              <h1 className="truncate text-3xl font-black tracking-tight">
+                <span className="text-foreground">Info</span>
                 <span className="text-accent-brand">Filtro</span>
               </h1>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-2">
-              <WeatherWidget weather={weather} />
-              <div className="flex shrink-0 items-center gap-2">
-                <Link
-                  to="/podcasts"
-                  onClick={() => rememberSection("podcasts")}
-                  className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-                >
-                  Ir a podcast
-                </Link>
-                <button
-                  onClick={() => setShowConfig(true)}
-                  aria-label="Seleccionar fuente"
-                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-                >
-                  <Settings2 className="h-4 w-4" />
-                  <span className="hidden sm:inline">Seleccionar fuente</span>
-                </button>
-              </div>
-
-            </div>
+            <WeatherWidget weather={weather} />
           </header>
 
           <div className="flex items-center gap-2">
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
@@ -295,9 +277,8 @@ function InfoFiltro() {
                 }}
                 placeholder=""
                 aria-label="Buscar"
-
                 enterKeyHint="search"
-                className="h-11 rounded-2xl border-border bg-card pl-9 pr-10 text-sm"
+                className="h-11 rounded-2xl border-border bg-card pl-9 pr-9 text-sm"
               />
               {query && (
                 <button
@@ -309,12 +290,31 @@ function InfoFiltro() {
                 </button>
               )}
             </div>
+            <Link
+              to="/podcasts"
+              onClick={() => rememberSection("podcasts")}
+              className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              Ir a podcast
+            </Link>
+            <button
+              onClick={() => setShowConfig(true)}
+              aria-label="Seleccionar fuente"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              <Settings2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Seleccionar fuente</span>
+            </button>
           </div>
+
 
         </div>
 
+        <BannerSlot />
+
         {/* Feed */}
         <div id="feed" className="pt-4">
+
         {selected.size === 0 ? (
           <EmptyState onConfigure={() => setShowConfig(true)} />
         ) : articlesQuery.isLoading ? (

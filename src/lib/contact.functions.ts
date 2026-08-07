@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 // Buzón interno de InfoFiltro. La dirección nunca se expone en la interfaz.
-const CONTACT_INBOX = "appinfofiltro@gmail.com";
+const CONTACT_INBOX = "juadristudio@gmail.com";
 
 export const sendContactMessage = createServerFn({ method: "POST" })
   .inputValidator((data) =>
@@ -21,13 +21,37 @@ export const sendContactMessage = createServerFn({ method: "POST" })
       email: data.email,
       message: data.message,
     });
-    if (error) return { ok: false as const };
+    // El guardado es el respaldo: si falla, seguimos intentando el envío.
+    const stored = !error;
 
-    // Aviso por correo al buzón interno si hay servicio configurado.
-    const apiKey = process.env["RESEND_API_KEY"];
-    if (apiKey) {
+    let delivered = false;
+
+    // 1) Formspree (entrega garantizada a la bandeja de correo indicada).
+    const formspree = process.env["FORMSPREE_ENDPOINT"];
+    if (formspree) {
       try {
-        await fetch("https://api.resend.com/emails", {
+        const r = await fetch(formspree, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            name: data.name,
+            email: data.email,
+            message: data.message,
+            _subject: `Contacto InfoFiltro — ${data.name}`,
+            _replyto: data.email,
+          }),
+        });
+        delivered = r.ok;
+      } catch {
+        // Se prueba el siguiente método.
+      }
+    }
+
+    // 2) Resend, si hay clave configurada.
+    const apiKey = process.env["RESEND_API_KEY"];
+    if (!delivered && apiKey) {
+      try {
+        const r = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${apiKey}`,
@@ -41,9 +65,13 @@ export const sendContactMessage = createServerFn({ method: "POST" })
             text: `${data.name} <${data.email}>\n\n${data.message}`,
           }),
         });
+        delivered = r.ok;
       } catch {
-        // El correo es un extra: el mensaje ya queda guardado.
+        // Sin entrega por correo.
       }
     }
-    return { ok: true as const };
+
+    if (!stored && !delivered) return { ok: false as const, delivered: false };
+    return { ok: true as const, delivered };
   });
+
