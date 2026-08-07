@@ -38,10 +38,11 @@ export const getCustomEpisodes = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<Episode[]> => {
     if (data.feeds.length === 0) return [];
-    const { fetchEpisodesFrom } = await import("./podcasts.server");
-    return inBatches(
+    const { fetchEpisodesFrom, episodesInBatches } = await import("./podcasts.server");
+    return episodesInBatches(
       data.feeds.map((f) => () => fetchEpisodesFrom(f.id, f.url, f.name, 15)),
     );
+
   });
 
 
