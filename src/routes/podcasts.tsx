@@ -31,6 +31,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { rememberSection } from "@/lib/section";
+import { useAppSettings } from "@/lib/settings";
+import { useScrollMemory } from "@/lib/scroll-memory";
+
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { useOfflineData } from "@/lib/offline";
 import { AppMenu } from "@/components/app-menu";
