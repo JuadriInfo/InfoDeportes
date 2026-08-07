@@ -339,21 +339,13 @@ function InfoFiltro() {
         <ConfigSheet
           selected={selected}
           setSelected={setSelected}
-          theme={theme}
-          setTheme={setTheme}
-          font={font}
-          setFont={setFont}
-          notif={notif}
-          setNotif={setNotif}
-          notifDenied={notifDenied}
-          setNotifDenied={setNotifDenied}
           custom={custom}
           setCustom={setCustom}
-          translate={translate}
-          setTranslate={setTranslate}
           onClose={() => setShowConfig(false)}
         />
       )}
+
+      {secret && <SecretAdmin onExit={() => setSecret(false)} />}
 
       {showTop && (
         <button
@@ -365,6 +357,7 @@ function InfoFiltro() {
           Ir a inicio
         </button>
       )}
+
 
     </div>
   );
