@@ -38,6 +38,7 @@ interface StatusRow {
   ok: boolean;
   count: number;
   strategy: string | null;
+  error: string | null;
   etag: string | null;
   lastModified: string | null;
   fetchedAt: number;
@@ -46,7 +47,7 @@ interface StatusRow {
 async function readStatus(sourceId: string): Promise<StatusRow | null> {
   const { data } = await supabaseAdmin
     .from("feed_sources_status")
-    .select("ok, count, strategy, etag, last_modified, fetched_at")
+    .select("ok, count, strategy, error, etag, last_modified, fetched_at")
     .eq("source_id", sourceId)
     .maybeSingle();
   if (!data) return null;
@@ -55,6 +56,7 @@ async function readStatus(sourceId: string): Promise<StatusRow | null> {
     ok: Boolean(row["ok"]),
     count: Number(row["count"] ?? 0),
     strategy: (row["strategy"] as string | null) ?? null,
+    error: (row["error"] as string | null) ?? null,
     etag: (row["etag"] as string | null) ?? null,
     lastModified: (row["last_modified"] as string | null) ?? null,
     fetchedAt: new Date(String(row["fetched_at"])).getTime(),
@@ -69,12 +71,13 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
   const slow = src ? isRateLimitProne(src.feed) : false;
   const freshMs = slow ? FRESH_SLOW_MS : FRESH_MS;
   const coolingDown = src ? isCoolingDown(src.feed) : false;
+  const age = prev ? Date.now() - prev.fetchedAt : Infinity;
   // Copia guardada todavía válida (o host en cuarentena tras un 429): se sirve
   // desde la caché interna sin volver a molestar al medio.
   if (
     !force &&
     prev?.ok &&
-    (Date.now() - prev.fetchedAt <= freshMs || (coolingDown && Date.now() - prev.fetchedAt <= 6 * 3600_000))
+    (age <= freshMs || (coolingDown && age <= 6 * 3600_000))
   ) {
     return {
       sourceId,
@@ -85,6 +88,24 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
       fetchedAt: prev.fetchedAt,
     };
   }
+
+  // Espera tras un fallo: no se insiste sobre un medio que acaba de rechazar
+  // la petición (sobre todo si devolvió 429).
+  if (!force && prev && !prev.ok) {
+    const was429 = /\b429\b/.test(prev.error ?? "");
+    const wait = was429 ? RETRY_AFTER_429_MS : RETRY_AFTER_FAIL_MS;
+    if (age <= wait) {
+      return {
+        sourceId,
+        ok: false,
+        count: prev.count,
+        strategy: prev.strategy ?? "cache",
+        error: prev.error,
+        fetchedAt: prev.fetchedAt,
+      };
+    }
+  }
+
 
   const result = await fetchFeed(sourceId, force, {
     etag: prev?.etag ?? null,
