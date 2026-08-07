@@ -31,6 +31,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { rememberSection } from "@/lib/section";
+import { useAppSettings } from "@/lib/settings";
+import { useScrollMemory } from "@/lib/scroll-memory";
+
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { useOfflineData } from "@/lib/offline";
 import { AppMenu } from "@/components/app-menu";
@@ -85,6 +88,13 @@ function PodcastsPage() {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [custom, setCustom] = useState<CustomSource[]>([]);
   const [customReady, setCustomReady] = useState(false);
+
+  // Ajustes globales (tema, tamaño de letra, alertas y traducción).
+  useAppSettings();
+  // Memoria de posición al volver de un episodio o de la sección de noticias.
+  useScrollMemory("podcasts", !detail);
+
+
 
   useEffect(() => {
     rememberSection("podcasts");
@@ -216,16 +226,17 @@ function PodcastsPage() {
                   onClick={() => rememberSection("news")}
                   className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
                 >
-                  Ir a Periódicos
+                  Ir a periódico
                 </Link>
                 <button
                   onClick={() => setShowConfig(true)}
-                  aria-label="Configuración"
+                  aria-label="Seleccionar fuente"
                   className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
                 >
                   <Settings2 className="h-4 w-4" />
-                  <span className="hidden sm:inline">Configuración</span>
+                  <span className="hidden sm:inline">Seleccionar fuente</span>
                 </button>
+
               </div>
             </div>
           </header>
@@ -460,17 +471,23 @@ function AudioPlayer({
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [viaProxy, setViaProxy] = useState(false);
 
   useEffect(() => {
     setCurrent(0);
     setDuration(0);
+    setViaProxy(false);
+  }, [episode.audio]);
+
+  useEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.play().then(
       () => setPlaying(true),
       () => setPlaying(false),
     );
-  }, [episode.audio]);
+  }, [episode.audio, viaProxy]);
+
 
   const toggle = () => {
     const el = ref.current;
@@ -586,14 +603,21 @@ function AudioPlayer({
       </div>
       <audio
         ref={ref}
-        src={episode.audio}
+        src={viaProxy ? `/api/public/audio?url=${encodeURIComponent(episode.audio)}` : episode.audio}
         preload="metadata"
+        crossOrigin={viaProxy ? undefined : "anonymous"}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
+        onError={() => {
+          // "Antiseguro": si el servidor del podcast bloquea la reproducción
+          // directa, se reintenta a través del puente interno.
+          if (!viaProxy) setViaProxy(true);
+        }}
       />
+
     </div>
   );
 }
@@ -635,7 +659,7 @@ function PodcastConfig({
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-t-3xl border border-border bg-background sm:rounded-3xl">
         <header className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold">Podcasts</h2>
+            <h2 className="text-lg font-bold">Seleccionar fuente</h2>
             <p className="text-xs text-muted-foreground">
               {local.size} de {PODCASTS.length} programas seleccionados
             </p>
@@ -650,6 +674,11 @@ function PodcastConfig({
         </header>
 
         <div className="flex-1 space-y-2 overflow-y-auto px-5 py-4">
+          <p className="rounded-2xl border border-border bg-card p-3 text-xs leading-relaxed text-muted-foreground">
+            Selecciona o deselecciona cada podcast que desees ver en tu pantalla de inicio
+            y dale al botón guardar.
+          </p>
+
           {PODCAST_CATEGORIES.map((cat) => {
             const inCat = podcastsByCategory(cat);
             const open = openCat === cat;

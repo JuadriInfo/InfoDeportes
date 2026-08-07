@@ -13,12 +13,10 @@ import { Route as VerificacionRouteImport } from './routes/verificacion'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as ContactoRouteImport } from './routes/contacto'
-import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ArticleRouteImport } from './routes/article'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as ApiPublicAudioRouteImport } from './routes/api/public/audio'
 import { Route as ApiPublicHooksIngestFeedsRouteImport } from './routes/api/public/hooks/ingest-feeds'
 
 const VerificacionRoute = VerificacionRouteImport.update({
@@ -41,11 +39,6 @@ const ContactoRoute = ContactoRouteImport.update({
   path: '/contacto',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ArticleRoute = ArticleRouteImport.update({
   id: '/article',
   path: '/article',
@@ -56,19 +49,15 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const ApiPublicAudioRoute = ApiPublicAudioRouteImport.update({
+  id: '/api/public/audio',
+  path: '/api/public/audio',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksIngestFeedsRoute =
   ApiPublicHooksIngestFeedsRouteImport.update({
@@ -81,38 +70,34 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/article': typeof ArticleRoute
-  '/auth': typeof AuthRoute
   '/contacto': typeof ContactoRoute
   '/podcasts': typeof PodcastsRoute
   '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
-  '/admin': typeof AuthenticatedAdminRoute
+  '/api/public/audio': typeof ApiPublicAudioRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/article': typeof ArticleRoute
-  '/auth': typeof AuthRoute
   '/contacto': typeof ContactoRoute
   '/podcasts': typeof PodcastsRoute
   '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
-  '/admin': typeof AuthenticatedAdminRoute
+  '/api/public/audio': typeof ApiPublicAudioRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/article': typeof ArticleRoute
-  '/auth': typeof AuthRoute
   '/contacto': typeof ContactoRoute
   '/podcasts': typeof PodcastsRoute
   '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
-  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/api/public/audio': typeof ApiPublicAudioRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRouteTypes {
@@ -121,50 +106,45 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/article'
-    | '/auth'
     | '/contacto'
     | '/podcasts'
     | '/privacy'
     | '/verificacion'
-    | '/admin'
+    | '/api/public/audio'
     | '/api/public/hooks/ingest-feeds'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/article'
-    | '/auth'
     | '/contacto'
     | '/podcasts'
     | '/privacy'
     | '/verificacion'
-    | '/admin'
+    | '/api/public/audio'
     | '/api/public/hooks/ingest-feeds'
   id:
     | '__root__'
     | '/'
-    | '/_authenticated'
     | '/about'
     | '/article'
-    | '/auth'
     | '/contacto'
     | '/podcasts'
     | '/privacy'
     | '/verificacion'
-    | '/_authenticated/admin'
+    | '/api/public/audio'
     | '/api/public/hooks/ingest-feeds'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   ArticleRoute: typeof ArticleRoute
-  AuthRoute: typeof AuthRoute
   ContactoRoute: typeof ContactoRoute
   PodcastsRoute: typeof PodcastsRoute
   PrivacyRoute: typeof PrivacyRoute
   VerificacionRoute: typeof VerificacionRoute
+  ApiPublicAudioRoute: typeof ApiPublicAudioRoute
   ApiPublicHooksIngestFeedsRoute: typeof ApiPublicHooksIngestFeedsRoute
 }
 
@@ -198,13 +178,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/article': {
       id: '/article'
       path: '/article'
@@ -219,13 +192,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
@@ -233,12 +199,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/api/public/audio': {
+      id: '/api/public/audio'
+      path: '/api/public/audio'
+      fullPath: '/api/public/audio'
+      preLoaderRoute: typeof ApiPublicAudioRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/ingest-feeds': {
       id: '/api/public/hooks/ingest-feeds'
@@ -250,27 +216,15 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
-}
-
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
-}
-
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   ArticleRoute: ArticleRoute,
-  AuthRoute: AuthRoute,
   ContactoRoute: ContactoRoute,
   PodcastsRoute: PodcastsRoute,
   PrivacyRoute: PrivacyRoute,
   VerificacionRoute: VerificacionRoute,
+  ApiPublicAudioRoute: ApiPublicAudioRoute,
   ApiPublicHooksIngestFeedsRoute: ApiPublicHooksIngestFeedsRoute,
 }
 export const routeTree = rootRouteImport
