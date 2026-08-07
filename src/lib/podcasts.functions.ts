@@ -4,7 +4,7 @@ import type { Episode } from "./podcasts";
 
 export const getEpisodes = createServerFn({ method: "GET" })
   .inputValidator((data) =>
-    z.object({ podcastIds: z.array(z.string()).max(20) }).parse(data),
+    z.object({ podcastIds: z.array(z.string()).max(100) }).parse(data),
   )
   .handler(async ({ data }): Promise<Episode[]> => {
     const { PODCASTS } = await import("./podcasts");
@@ -13,14 +13,11 @@ export const getEpisodes = createServerFn({ method: "GET" })
     );
     if (valid.length === 0) return [];
 
-    const { fetchEpisodes } = await import("./podcasts.server");
-    const settled = await Promise.allSettled(
-      valid.map((id) => fetchEpisodes(id, 15)),
-    );
-    return settled
-      .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
-      .sort((a, b) => b.publishedAt - a.publishedAt);
+    const { fetchEpisodes, episodesInBatches } = await import("./podcasts.server");
+    return episodesInBatches(valid.map((id) => () => fetchEpisodes(id, 15)));
   });
+
+
 
 // Podcasts añadidos manualmente por el usuario (guardados sólo en su móvil).
 export const getCustomEpisodes = createServerFn({ method: "POST" })
@@ -35,20 +32,19 @@ export const getCustomEpisodes = createServerFn({ method: "POST" })
               url: z.string().url().max(300),
             }),
           )
-          .max(20),
+          .max(60),
       })
       .parse(data),
   )
   .handler(async ({ data }): Promise<Episode[]> => {
     if (data.feeds.length === 0) return [];
-    const { fetchEpisodesFrom } = await import("./podcasts.server");
-    const settled = await Promise.allSettled(
-      data.feeds.map((f) => fetchEpisodesFrom(f.id, f.url, f.name, 15)),
+    const { fetchEpisodesFrom, episodesInBatches } = await import("./podcasts.server");
+    return episodesInBatches(
+      data.feeds.map((f) => () => fetchEpisodesFrom(f.id, f.url, f.name, 15)),
     );
-    return settled
-      .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
-      .sort((a, b) => b.publishedAt - a.publishedAt);
+
   });
+
 
 // Ficha de un programa concreto: portada, título, descripción y su histórico
 // de episodios (para la lista "episodios anteriores").

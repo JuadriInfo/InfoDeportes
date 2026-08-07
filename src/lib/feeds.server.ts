@@ -401,9 +401,11 @@ export function isRateLimitProne(feedUrl: string): boolean {
 }
 
 const lastHitByHost = new Map<string, number>();
-// Penalización tras un 429: ese host queda en cuarentena un rato.
+// Penalización tras un 429: ese host queda en cuarentena un buen rato para que
+// el medio no vuelva a vernos como un cliente abusivo.
 const cooldownUntil = new Map<string, number>();
-const COOLDOWN_MS = 10 * 60_000;
+const COOLDOWN_MS = 30 * 60_000;
+
 
 function hostOf(url: string): string {
   try {
@@ -430,28 +432,32 @@ async function throttle(url: string): Promise<void> {
 }
 
 // Reintentos con espera exponencial (2s → 4s → 8s) ante fallos temporales.
-// Ante un 429 se respeta la cabecera Retry-After si el medio la envía.
+// Ante un 429 NO se insiste sobre el mismo servidor: se marca en cuarentena y
+// se devuelve la respuesta para que el llamante pase a la vía alternativa
+// (proxy) o sirva la copia guardada. Insistir era lo que agravaba el bloqueo.
 export async function fetchWithBackoff(
   url: string,
   init: RequestInit,
   attempts = 3,
 ): Promise<Response> {
   let lastErr: unknown = null;
-  let extraWait = 0;
   for (let i = 0; i < attempts; i++) {
-    if (i > 0) await sleep(Math.max(2000 * 2 ** (i - 1), extraWait));
+    if (i > 0) await sleep(2000 * 2 ** (i - 1));
     await throttle(url);
     try {
       const res = await fetch(url, init);
       if (res.status === 429) {
-        cooldownUntil.set(hostOf(url), Date.now() + COOLDOWN_MS);
         const retryAfter = Number(res.headers.get("retry-after"));
-        extraWait = Number.isFinite(retryAfter) && retryAfter > 0
-          ? Math.min(retryAfter * 1000, 10_000)
-          : 0;
+        const penalty =
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.max(retryAfter * 1000, COOLDOWN_MS)
+            : COOLDOWN_MS;
+        cooldownUntil.set(hostOf(url), Date.now() + penalty);
+        console.warn(`[InfoFiltro] HTTP 429 en ${hostOf(url)} → pausa ${Math.round(penalty / 60000)} min`);
+        return res;
       }
-      // 429/5xx: merece la pena reintentar; el resto se devuelve tal cual.
-      if ((res.status === 429 || res.status >= 500) && i < attempts - 1) continue;
+      // Sólo los errores de servidor (5xx) merecen otro intento.
+      if (res.status >= 500 && i < attempts - 1) continue;
       return res;
     } catch (e) {
       lastErr = e;
@@ -459,6 +465,7 @@ export async function fetchWithBackoff(
   }
   throw lastErr ?? new Error("Sin respuesta");
 }
+
 
 function looksLikeFeed(body: string): boolean {
   const head = body.slice(0, 2000).toLowerCase();

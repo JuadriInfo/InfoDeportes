@@ -183,3 +183,20 @@ export async function loadShow(
 
   return { show, episodes: out.sort((a, b) => b.publishedAt - a.publishedAt) };
 }
+
+// Descarga en tandas pequeñas: evita ráfagas de peticiones y aísla los fallos,
+// de modo que un programa caído nunca deja sin episodios a los demás.
+export async function episodesInBatches(
+  tasks: Array<() => Promise<Episode[]>>,
+  size = 4,
+): Promise<Episode[]> {
+  const out: Episode[] = [];
+  for (let i = 0; i < tasks.length; i += size) {
+    const settled = await Promise.allSettled(tasks.slice(i, i + size).map((t) => t()));
+    for (const r of settled) {
+      if (r.status === "fulfilled") out.push(...r.value);
+      else console.warn("[InfoFiltro] podcast sin episodios:", r.reason);
+    }
+  }
+  return out.sort((a, b) => b.publishedAt - a.publishedAt);
+}
