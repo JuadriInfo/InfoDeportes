@@ -401,9 +401,11 @@ export function isRateLimitProne(feedUrl: string): boolean {
 }
 
 const lastHitByHost = new Map<string, number>();
-// Penalización tras un 429: ese host queda en cuarentena un rato.
+// Penalización tras un 429: ese host queda en cuarentena un buen rato para que
+// el medio no vuelva a vernos como un cliente abusivo.
 const cooldownUntil = new Map<string, number>();
-const COOLDOWN_MS = 10 * 60_000;
+const COOLDOWN_MS = 30 * 60_000;
+
 
 function hostOf(url: string): string {
   try {
