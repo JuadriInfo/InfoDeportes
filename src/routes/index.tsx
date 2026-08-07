@@ -308,8 +308,11 @@ function InfoFiltro() {
 
         </div>
 
+        <BannerSlot />
+
         {/* Feed */}
         <div id="feed" className="pt-4">
+
         {selected.size === 0 ? (
           <EmptyState onConfigure={() => setShowConfig(true)} />
         ) : articlesQuery.isLoading ? (
