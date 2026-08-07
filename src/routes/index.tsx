@@ -84,30 +84,8 @@ const LEGACY_KEYS = [
   "infofiltro.cache",
   "infofiltro.feeds.cache",
 ];
-const THEME_KEY = "infofiltro.theme.v1";
-const FONT_KEY = "infofiltro.font.v1";
-const NOTIF_KEY = "infofiltro.notif.v1";
-const TRANSLATE_KEY = "infofiltro.translate.v1";
-
-type Theme = "light" | "dark";
-type FontSize = "sm" | "md" | "lg";
-
-function applyTheme(theme: Theme) {
-  const root = document.documentElement;
-  if (theme === "dark") root.classList.add("dark");
-  else root.classList.remove("dark");
-}
-function applyFont(size: FontSize) {
-  const root = document.documentElement;
-  root.classList.remove("fs-sm", "fs-md", "fs-lg");
-  root.classList.add(`fs-${size}`);
-}
-
-function useSettings() {
+function useSelectedSources() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [font, setFont] = useState<FontSize>("md");
-  const [translate, setTranslate] = useState(true);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -116,7 +94,6 @@ function useSettings() {
       for (const k of LEGACY_KEYS) {
         try { localStorage.removeItem(k); } catch {}
       }
-      try { sessionStorage.clear(); } catch {}
 
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -129,15 +106,6 @@ function useSettings() {
         );
         setSelected(new Set(valid as string[]));
       }
-
-      const t = (localStorage.getItem(THEME_KEY) as Theme | null) ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      setTheme(t);
-      applyTheme(t);
-      const f = (localStorage.getItem(FONT_KEY) as FontSize | null) ?? "md";
-      setFont(f);
-      applyFont(f);
-      const tr = localStorage.getItem(TRANSLATE_KEY);
-      if (tr != null) setTranslate(tr === "1");
     } catch {}
     setReady(true);
   }, []);
@@ -146,66 +114,31 @@ function useSettings() {
     if (!ready) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...selected])); } catch {}
   }, [selected, ready]);
-  useEffect(() => {
-    if (!ready) return;
-    applyTheme(theme);
-    try { localStorage.setItem(THEME_KEY, theme); } catch {}
-  }, [theme, ready]);
-  useEffect(() => {
-    if (!ready) return;
-    applyFont(font);
-    try { localStorage.setItem(FONT_KEY, font); } catch {}
-  }, [font, ready]);
 
-  useEffect(() => {
-    if (!ready) return;
-    try { localStorage.setItem(TRANSLATE_KEY, translate ? "1" : "0"); } catch {}
-  }, [translate, ready]);
-
-  return { selected, setSelected, theme, setTheme, font, setFont, translate, setTranslate, ready };
+  return { selected, setSelected, ready };
 }
 
 function InfoFiltro() {
-  const { selected, setSelected, theme, setTheme, font, setFont, translate, setTranslate, ready } =
-    useSettings();
-  const navigate = useNavigate();
+  const { selected, setSelected, ready } = useSelectedSources();
+  const { translate, notif } = useAppSettings();
   const [query, setQuery] = useState("");
   const [activeSource] = useState<string>("all");
   const [showConfig, setShowConfig] = useState(false);
   const [weather, setWeather] = useState<Weather | null>(null);
-  const [notif, setNotif] = useState<boolean>(false);
+  const [secret, setSecret] = useState(false);
 
-  const [notifDenied, setNotifDenied] = useState(false);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(NOTIF_KEY);
-      const granted =
-        typeof window !== "undefined" &&
-        "Notification" in window &&
-        Notification.permission === "granted";
-      if (raw != null) setNotif(raw === "1" && granted);
-    } catch {}
-  }, []);
-  useEffect(() => {
-    try { localStorage.setItem(NOTIF_KEY, notif ? "1" : "0"); } catch {}
-  }, [notif]);
-
-
+  // Memoria de posición al volver de una noticia o de otra sección.
+  useScrollMemory("news", ready);
 
   useEffect(() => {
     if (!ready) return;
     if (selected.size === 0) setShowConfig(true);
   }, [ready, selected.size]);
 
-  // Memoria de sección: si la app se cerró en Podcasts, se abre allí.
   useEffect(() => {
-    if (lastSection() === "podcasts") {
-      navigate({ to: "/podcasts" });
-      return;
-    }
     rememberSection("news");
-  }, [navigate]);
+  }, []);
+
 
   useEffect(() => {
     const last = cachedWeather();
