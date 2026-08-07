@@ -597,14 +597,21 @@ function AudioPlayer({
       </div>
       <audio
         ref={ref}
-        src={episode.audio}
+        src={viaProxy ? `/api/public/audio?url=${encodeURIComponent(episode.audio)}` : episode.audio}
         preload="metadata"
+        crossOrigin={viaProxy ? undefined : "anonymous"}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
+        onError={() => {
+          // "Antiseguro": si el servidor del podcast bloquea la reproducción
+          // directa, se reintenta a través del puente interno.
+          if (!viaProxy) setViaProxy(true);
+        }}
       />
+
     </div>
   );
 }
