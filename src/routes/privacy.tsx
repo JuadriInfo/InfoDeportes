@@ -119,8 +119,8 @@ function PrivacyPage() {
             Como no tratamos datos personales identificables, no existe un perfil que consultar o
             eliminar. Aun así, si quieres solicitar la retirada de una fuente añadida o hacer
             cualquier consulta sobre privacidad, puedes escribir a{" "}
-            <a className="text-accent-brand underline" href="mailto:juadristudio@gmail.com">
-              juadristudio@gmail.com
+            <a className="text-accent-brand underline" href="mailto:appinfofiltro@gmail.com">
+              appinfofiltro@gmail.com
             </a>
             .
           </p>
