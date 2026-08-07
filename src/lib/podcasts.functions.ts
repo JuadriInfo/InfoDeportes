@@ -2,23 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Episode } from "./podcasts";
 
-// Descarga en tandas pequeñas: así no se lanzan decenas de peticiones a la vez
-// (causa de bloqueos) y un programa que falle nunca tumba a los demás.
-async function inBatches(
-  tasks: Array<() => Promise<Episode[]>>,
-  size = 4,
-): Promise<Episode[]> {
-  const out: Episode[] = [];
-  for (let i = 0; i < tasks.length; i += size) {
-    const settled = await Promise.allSettled(tasks.slice(i, i + size).map((t) => t()));
-    for (const r of settled) {
-      if (r.status === "fulfilled") out.push(...r.value);
-      else console.warn("[InfoFiltro] podcast sin episodios:", r.reason);
-    }
-  }
-  return out.sort((a, b) => b.publishedAt - a.publishedAt);
-}
-
 export const getEpisodes = createServerFn({ method: "GET" })
   .inputValidator((data) =>
     z.object({ podcastIds: z.array(z.string()).max(100) }).parse(data),
@@ -30,9 +13,10 @@ export const getEpisodes = createServerFn({ method: "GET" })
     );
     if (valid.length === 0) return [];
 
-    const { fetchEpisodes } = await import("./podcasts.server");
-    return inBatches(valid.map((id) => () => fetchEpisodes(id, 15)));
+    const { fetchEpisodes, episodesInBatches } = await import("./podcasts.server");
+    return episodesInBatches(valid.map((id) => () => fetchEpisodes(id, 15)));
   });
+
 
 
 // Podcasts añadidos manualmente por el usuario (guardados sólo en su móvil).
