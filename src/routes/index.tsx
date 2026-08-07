@@ -281,6 +281,11 @@ function InfoFiltro() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.currentTarget.blur();
+                    if (query.trim() === SECRET_PHRASE) {
+                      setQuery("");
+                      setSecret(true);
+                      return;
+                    }
                     document.getElementById("feed")?.scrollIntoView({ behavior: "smooth", block: "start" });
                   }
                   if (e.key === "Escape") {
@@ -290,6 +295,7 @@ function InfoFiltro() {
                 }}
                 placeholder=""
                 aria-label="Buscar"
+
                 enterKeyHint="search"
                 className="h-11 rounded-2xl border-border bg-card pl-9 pr-10 text-sm"
               />
