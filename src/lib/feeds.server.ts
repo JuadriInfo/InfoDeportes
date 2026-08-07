@@ -323,7 +323,7 @@ const USER_AGENTS: Array<{ ua: string; chua: string; platform: string; mobile: s
 
 let uaCursor = 0;
 
-function browserHeaders(): Record<string, string> {
+export function browserHeaders(): Record<string, string> {
   const id = USER_AGENTS[uaCursor++ % USER_AGENTS.length]!;
   return {
     "user-agent": id.ua,
@@ -431,7 +431,7 @@ async function throttle(url: string): Promise<void> {
 
 // Reintentos con espera exponencial (2s → 4s → 8s) ante fallos temporales.
 // Ante un 429 se respeta la cabecera Retry-After si el medio la envía.
-async function fetchWithBackoff(
+export async function fetchWithBackoff(
   url: string,
   init: RequestInit,
   attempts = 3,

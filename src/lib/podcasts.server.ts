@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import { decodeEntities, upgradeImage } from "./feeds.server";
+import { decodeEntities, upgradeImage, browserHeaders, fetchWithBackoff } from "./feeds.server";
 import { findPodcast, type Episode } from "./podcasts";
 
 const parser = new XMLParser({
@@ -7,13 +7,6 @@ const parser = new XMLParser({
   attributeNamePrefix: "@_",
   trimValues: true,
 });
-
-const BROWSER_HEADERS: Record<string, string> = {
-  "user-agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-  accept: "application/rss+xml,application/xml;q=0.9,*/*;q=0.8",
-  "accept-language": "es-ES,es;q=0.9",
-};
 
 // Misma cadena anti-bloqueo que los feeds de texto: directo y, si falla,
 // intermediarios públicos.
@@ -86,23 +79,36 @@ export async function loadShow(
   };
 
   let xml = "";
+  let lastError = "";
+
   for (const build of URLS) {
     try {
-      const res = await fetch(build(feedUrl), {
-        headers: BROWSER_HEADERS,
+      const res = await fetchWithBackoff(build(feedUrl), {
+        headers: browserHeaders(),
         redirect: "follow",
         signal: AbortSignal.timeout(15_000),
       });
-      if (!res.ok) continue;
+      if (!res.ok) {
+        lastError = `HTTP ${res.status} ${res.statusText}`.trim();
+        continue;
+      }
       const body = await res.text();
-      if (!/<rss|<feed/i.test(body.slice(0, 2000))) continue;
+      if (!/<rss|<feed/i.test(body.slice(0, 2000))) {
+        lastError = "Respuesta no es un feed válido";
+        continue;
+      }
       xml = body;
       break;
     } catch (e) {
-      console.warn(`[InfoFiltro] podcast "${name}" falló:`, e);
+      lastError = e instanceof Error ? e.message : "Error desconocido";
+      console.warn(`[InfoFiltro] podcast "${name}" falló:`, lastError);
     }
   }
-  if (!xml) return empty;
+
+  if (!xml) {
+    if (lastError) throw new Error(lastError);
+    return empty;
+  }
 
   const doc = parser.parse(xml) as Record<string, any>;
   const channel = doc?.rss?.channel;
