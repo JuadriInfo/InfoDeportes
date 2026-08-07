@@ -269,9 +269,10 @@ function PodcastsPage() {
             </button>
           </div>
 
+          <BannerSlot />
         </div>
 
-        <BannerSlot />
+
 
         <div className="pt-4">
 
