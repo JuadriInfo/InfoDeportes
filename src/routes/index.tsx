@@ -37,6 +37,8 @@ import { useOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
+import { BannerSlot } from "@/components/banner-slot";
+
 import { SecretAdmin, SECRET_PHRASE } from "@/components/secret-admin";
 import { useTranslatedArticles } from "@/lib/translate";
 import { rememberSection } from "@/lib/section";
