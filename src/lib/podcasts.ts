@@ -144,7 +144,74 @@ export const PODCASTS: Podcast[] = [
     category: "Internacionales",
     feed: "https://rss.dw.com/xml/podcast_actualidad_en_analisis",
   },
+  // Radio de actualidad en castellano
+  {
+    id: "ser-hoy-por-hoy",
+    name: "Hoy por Hoy",
+    publisher: "Cadena SER · Àngels Barceló",
+    category: "Radio",
+    feed: "https://fapi-top.prisasd.com/podcast/playser/hoy_por_hoy/itunestfp/podcast.xml",
+  },
+  {
+    id: "ser-la-ventana",
+    name: "La Ventana",
+    publisher: "Cadena SER · Carles Francino",
+    category: "Radio",
+    feed: "https://fapi-top.prisasd.com/podcast/playser/la_ventana/itunestfp/podcast.xml",
+  },
+  {
+    id: "ser-hora-25",
+    name: "Hora 25",
+    publisher: "Cadena SER · Aimar Bretos",
+    category: "Radio",
+    feed: "https://fapi-top.prisasd.com/podcast/playser/hora_25/itunestfp/podcast.xml",
+  },
+  {
+    id: "ondacero-mas-de-uno",
+    name: "Más de uno",
+    publisher: "Onda Cero · Carlos Alsina",
+    category: "Radio",
+    feed: "https://www.ondacero.es/rss/podcast/mount/ATRESMEDIA_MAS_DE_UNO_P/fastly",
+  },
+  {
+    id: "ondacero-la-brujula",
+    name: "La Brújula",
+    publisher: "Onda Cero",
+    category: "Radio",
+    feed: "https://www.ondacero.es/rss/podcast/mount/ATRESMEDIA_LA_BRUJULA_P/fastly",
+  },
+  // Análisis y opinión
+  {
+    id: "ser-opinion-francino",
+    name: "La opinión de Carles Francino",
+    publisher: "Cadena SER",
+    category: "Análisis y opinión",
+    feed: "https://fapi-top.prisasd.com/podcast/playser/la_ventana_la_opinion_de_carles_francino/itunestfp/podcast.xml",
+  },
+  {
+    id: "la-contracronica",
+    name: "La ContraCrónica",
+    publisher: "Fernando Díaz Villanueva",
+    category: "Análisis y opinión",
+    feed: "https://feeds.ivoox.com/feed_fg_f1267769_filtro_1.xml",
+  },
+  // Internacional en español
+  {
+    id: "bbc-mundo",
+    name: "BBC Mundo (boletín diario)",
+    publisher: "BBC World Service",
+    category: "Internacionales",
+    feed: "https://feeds.transistor.fm/bbc-mundo",
+  },
+  {
+    id: "cnn-5-cosas",
+    name: "CNN 5 Cosas",
+    publisher: "CNN en Español",
+    category: "Internacionales",
+    feed: "https://feeds.megaphone.fm/WMHY5696831164",
+  },
 ];
+
 
 
 export function podcastsByCategory(cat: PodcastCategory): Podcast[] {
