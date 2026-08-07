@@ -19,6 +19,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as ApiPublicAudioRouteImport } from './routes/api/public/audio'
 import { Route as ApiPublicHooksIngestFeedsRouteImport } from './routes/api/public/hooks/ingest-feeds'
 
 const VerificacionRoute = VerificacionRouteImport.update({
@@ -70,6 +71,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicAudioRoute = ApiPublicAudioRouteImport.update({
+  id: '/api/public/audio',
+  path: '/api/public/audio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksIngestFeedsRoute =
   ApiPublicHooksIngestFeedsRouteImport.update({
     id: '/api/public/hooks/ingest-feeds',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/api/public/audio': typeof ApiPublicAudioRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRoutesByTo {
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/api/public/audio': typeof ApiPublicAudioRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRoutesById {
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/verificacion': typeof VerificacionRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/api/public/audio': typeof ApiPublicAudioRoute
   '/api/public/hooks/ingest-feeds': typeof ApiPublicHooksIngestFeedsRoute
 }
 export interface FileRouteTypes {
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/verificacion'
     | '/admin'
+    | '/api/public/audio'
     | '/api/public/hooks/ingest-feeds'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/verificacion'
     | '/admin'
+    | '/api/public/audio'
     | '/api/public/hooks/ingest-feeds'
   id:
     | '__root__'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/verificacion'
     | '/_authenticated/admin'
+    | '/api/public/audio'
     | '/api/public/hooks/ingest-feeds'
   fileRoutesById: FileRoutesById
 }
@@ -165,6 +177,7 @@ export interface RootRouteChildren {
   PodcastsRoute: typeof PodcastsRoute
   PrivacyRoute: typeof PrivacyRoute
   VerificacionRoute: typeof VerificacionRoute
+  ApiPublicAudioRoute: typeof ApiPublicAudioRoute
   ApiPublicHooksIngestFeedsRoute: typeof ApiPublicHooksIngestFeedsRoute
 }
 
@@ -240,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/audio': {
+      id: '/api/public/audio'
+      path: '/api/public/audio'
+      fullPath: '/api/public/audio'
+      preLoaderRoute: typeof ApiPublicAudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/ingest-feeds': {
       id: '/api/public/hooks/ingest-feeds'
       path: '/api/public/hooks/ingest-feeds'
@@ -271,18 +291,9 @@ const rootRouteChildren: RootRouteChildren = {
   PodcastsRoute: PodcastsRoute,
   PrivacyRoute: PrivacyRoute,
   VerificacionRoute: VerificacionRoute,
+  ApiPublicAudioRoute: ApiPublicAudioRoute,
   ApiPublicHooksIngestFeedsRoute: ApiPublicHooksIngestFeedsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
