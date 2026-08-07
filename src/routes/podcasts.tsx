@@ -210,40 +210,19 @@ function PodcastsPage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-4 pb-40">
         <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
-          <header className="mb-3 flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-start gap-2">
+          <header className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <AppMenu />
-              <h1 className="truncate pt-1 text-3xl font-black tracking-tight">
-                <span className="text-white">Info</span>
+              <h1 className="truncate text-3xl font-black tracking-tight">
+                <span className="text-foreground">Info</span>
                 <span className="text-accent-brand">Filtro</span>
               </h1>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-2">
-              <WeatherWidget weather={weather} />
-              <div className="flex shrink-0 items-center gap-2">
-                <Link
-                  to="/"
-                  onClick={() => rememberSection("news")}
-                  className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-                >
-                  Ir a periódico
-                </Link>
-                <button
-                  onClick={() => setShowConfig(true)}
-                  aria-label="Seleccionar fuente"
-                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
-                >
-                  <Settings2 className="h-4 w-4" />
-                  <span className="hidden sm:inline">Seleccionar fuente</span>
-                </button>
-
-              </div>
-            </div>
+            <WeatherWidget weather={weather} />
           </header>
 
-
           <div className="flex items-center gap-2">
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
@@ -259,7 +238,7 @@ function PodcastsPage() {
                 placeholder=""
                 aria-label="Buscar episodios"
                 enterKeyHint="search"
-                className="h-11 rounded-2xl border-border bg-card pl-9 pr-10 text-sm"
+                className="h-11 rounded-2xl border-border bg-card pl-9 pr-9 text-sm"
               />
               {query && (
                 <button
@@ -271,11 +250,29 @@ function PodcastsPage() {
                 </button>
               )}
             </div>
+            <Link
+              to="/"
+              onClick={() => rememberSection("news")}
+              className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              Ir a periódico
+            </Link>
+            <button
+              onClick={() => setShowConfig(true)}
+              aria-label="Seleccionar fuente"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              <Settings2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Seleccionar fuente</span>
+            </button>
           </div>
 
         </div>
 
+        <BannerSlot />
+
         <div className="pt-4">
+
           {selected.size === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
               <h2 className="text-base font-semibold">Elige tus podcasts</h2>
