@@ -3,6 +3,7 @@ export type PodcastCategory =
   | "Internacionales"
   | "Agencias"
   | "Radio"
+  | "Análisis y opinión"
   | "Independientes";
 
 export const PODCAST_CATEGORIES: PodcastCategory[] = [
@@ -10,8 +11,10 @@ export const PODCAST_CATEGORIES: PodcastCategory[] = [
   "Internacionales",
   "Agencias",
   "Radio",
+  "Análisis y opinión",
   "Independientes",
 ];
+
 
 export interface Podcast {
   id: string;
