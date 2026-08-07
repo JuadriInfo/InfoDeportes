@@ -56,6 +56,7 @@ function ContactPage() {
     try {
       const r = (await send({ data: parsed.data })) as { ok: boolean };
       if (r.ok) {
+
         setSent(true);
         setName("");
         setEmail("");
