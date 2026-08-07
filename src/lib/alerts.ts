@@ -93,7 +93,7 @@ export function useCriticalAlerts(articles: Article[], enabled: boolean) {
         const src = findSource(a.sourceId);
         const n = new Notification(`⚠️ ${src?.name ?? "InfoFiltro"}`, {
           body: a.title,
-          icon: "/favicon.ico",
+          icon: "/icon-192.png",
           tag: a.url,
         });
         n.onclick = () => {
