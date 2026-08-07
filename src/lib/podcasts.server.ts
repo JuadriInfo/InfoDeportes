@@ -10,10 +10,23 @@ const parser = new XMLParser({
 
 // Misma cadena anti-bloqueo que los feeds de texto: directo y, si falla,
 // intermediarios públicos.
-const URLS: Array<(f: string) => string> = [
-  (f) => f,
-  (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}`,
-  (f) => `https://corsproxy.io/?url=${encodeURIComponent(f)}`,
+const STRATEGIES: Array<{ id: string; direct: boolean; build: (f: string) => string }> = [
+  { id: "direct", direct: true, build: (f) => f },
+  {
+    id: "allorigins",
+    direct: false,
+    build: (f) => `https://api.allorigins.win/raw?url=${encodeURIComponent(f)}`,
+  },
+  {
+    id: "corsproxy",
+    direct: false,
+    build: (f) => `https://corsproxy.io/?url=${encodeURIComponent(f)}`,
+  },
+  {
+    id: "cors-lol",
+    direct: false,
+    build: (f) => `https://api.cors.lol/?url=${encodeURIComponent(f)}`,
+  },
 ];
 
 function asArray<T>(v: T | T[] | undefined): T[] {
@@ -80,39 +93,52 @@ export async function loadShow(
 
   let xml = "";
   let lastError = "";
+  let lastHttpError: string | null = null;
 
-  for (const build of URLS) {
+  for (const strategy of STRATEGIES) {
     try {
-      const res = await fetchWithBackoff(build(feedUrl), {
-        headers: browserHeaders(),
+      const headers = browserHeaders();
+      if (strategy.direct) {
+        try {
+          const origin = new URL(feedUrl).origin;
+          headers.referer = `${origin}/`;
+          headers.origin = origin;
+        } catch {}
+      }
+      const res = await fetchWithBackoff(strategy.build(feedUrl), {
+        headers,
+        cache: "no-store",
         redirect: "follow",
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) {
         lastError = `HTTP ${res.status} ${res.statusText}`.trim();
+        lastHttpError = lastError;
+        console.warn(`[InfoFiltro] podcast "${name}" (${strategy.id}) → ${lastError}`);
         continue;
       }
       const body = await res.text();
-      if (!/<rss|<feed/i.test(body.slice(0, 2000))) {
+      if (!/<rss|<feed|<rdf/i.test(body.slice(0, 2000))) {
         lastError = "Respuesta no es un feed válido";
+        console.warn(`[InfoFiltro] podcast "${name}" (${strategy.id}) → ${lastError}`);
         continue;
       }
       xml = body;
       break;
     } catch (e) {
       lastError = e instanceof Error ? e.message : "Error desconocido";
-      console.warn(`[InfoFiltro] podcast "${name}" falló:`, lastError);
+      console.warn(`[InfoFiltro] podcast "${name}" (${strategy.id}) falló:`, lastError);
     }
   }
 
   if (!xml) {
-    if (lastError) throw new Error(lastError);
+    if (lastError) throw new Error(lastHttpError ?? lastError);
     return empty;
   }
 
   const doc = parser.parse(xml) as Record<string, any>;
-  const channel = doc?.rss?.channel;
-  const items: any[] = asArray(channel?.item);
+  const channel = doc?.rss?.channel ?? doc?.feed ?? doc?.["rdf:RDF"];
+  const items: any[] = asArray(channel?.item ?? channel?.entry);
   const showImage =
     upgradeImage(
       channel?.["itunes:image"]?.["@_href"] ?? textOf(channel?.image?.url),
