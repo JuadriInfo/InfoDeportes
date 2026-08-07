@@ -38,6 +38,8 @@ import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { useOfflineData } from "@/lib/offline";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
+import { BannerSlot } from "@/components/banner-slot";
+
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
 import {
   CUSTOM_CATEGORY_LABEL,
