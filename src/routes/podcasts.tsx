@@ -636,7 +636,7 @@ function PodcastConfig({
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-t-3xl border border-border bg-background sm:rounded-3xl">
         <header className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold">Podcasts</h2>
+            <h2 className="text-lg font-bold">Seleccionar fuente</h2>
             <p className="text-xs text-muted-foreground">
               {local.size} de {PODCASTS.length} programas seleccionados
             </p>
