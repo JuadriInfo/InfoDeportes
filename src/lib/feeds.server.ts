@@ -323,7 +323,7 @@ const USER_AGENTS: Array<{ ua: string; chua: string; platform: string; mobile: s
 
 let uaCursor = 0;
 
-function browserHeaders(): Record<string, string> {
+export function browserHeaders(): Record<string, string> {
   const id = USER_AGENTS[uaCursor++ % USER_AGENTS.length]!;
   return {
     "user-agent": id.ua,
@@ -431,7 +431,7 @@ async function throttle(url: string): Promise<void> {
 
 // Reintentos con espera exponencial (2s → 4s → 8s) ante fallos temporales.
 // Ante un 429 se respeta la cabecera Retry-After si el medio la envía.
-async function fetchWithBackoff(
+export async function fetchWithBackoff(
   url: string,
   init: RequestInit,
   attempts = 3,
@@ -541,6 +541,7 @@ export async function fetchFeedFrom(
   };
 
   let lastError = "Sin respuesta";
+  let lastHttpError: string | null = null;
   for (const strategy of STRATEGIES) {
     // Si el host acaba de devolver 429, se salta la vía directa y se usa proxy.
     if (strategy.id === "direct" && isCoolingDown(src.feed) && !force) continue;
@@ -570,7 +571,8 @@ export async function fetchFeedFrom(
         };
       }
       if (!res.ok) {
-        lastError = `HTTP ${res.status}`;
+        lastError = `HTTP ${res.status}${res.statusText ? " " + res.statusText : ""}`;
+        lastHttpError = lastError;
         console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) → ${lastError}`);
         continue;
       }
@@ -611,7 +613,7 @@ export async function fetchFeedFrom(
       console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) falló:`, lastError);
     }
   }
-  return { ...base, error: lastError, fetchedAt: Date.now() };
+  return { ...base, error: lastHttpError ?? lastError, fetchedAt: Date.now() };
 }
 
 

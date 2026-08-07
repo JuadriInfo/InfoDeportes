@@ -139,18 +139,18 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
     stored = result.articles.length;
   }
 
-  // Si la descarga falla pero seguimos teniendo noticias guardadas de esa
-  // fuente, se mantiene el estado correcto y se sirve la copia (stale-while-error).
+  // Si la descarga falla pero quedan noticias guardadas, la portada puede
+  // servir esa copia. El monitor conserva el fallo y su código HTTP exacto.
   const servedFromCache = !result.ok && Boolean(prev?.ok) && (prev?.count ?? 0) > 0;
   if (servedFromCache) stored = prev?.count ?? 0;
 
   const status: IngestResult = {
     sourceId,
-    ok: result.ok || servedFromCache,
+    ok: result.ok,
     count: stored,
     strategy: servedFromCache ? (prev?.strategy ?? "cache") : result.strategy,
-    error: servedFromCache ? null : result.error,
-    fetchedAt: servedFromCache ? (prev?.fetchedAt ?? Date.now()) : Date.now(),
+    error: result.error,
+    fetchedAt: Date.now(),
   };
 
   await supabaseAdmin.from("feed_sources_status").upsert(

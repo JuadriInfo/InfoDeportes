@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Settings2,
@@ -33,7 +33,7 @@ import {
   type CustomSource,
 } from "@/lib/custom-sources";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
-import { useOfflineData } from "@/lib/offline";
+import { useSelectedOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
@@ -202,8 +202,11 @@ function InfoFiltro() {
     () => [...(articlesQuery.data ?? []), ...(customQuery.data ?? [])],
     [articlesQuery.data, customQuery.data],
   );
+
+  const articleIsSelected = useCallback((a: Article) => selected.has(a.sourceId), [selected]);
+
   // Copia local: la portada sigue disponible sin conexión.
-  const rawArticles = useOfflineData<Article>("articles", liveArticles);
+  const rawArticles = useSelectedOfflineData<Article>("articles", liveArticles, articleIsSelected);
   const articles = useTranslatedArticles(rawArticles, translate);
 
   // Vigilancia en segundo plano de avisos de máxima urgencia.
@@ -216,7 +219,6 @@ function InfoFiltro() {
     return articles
       .filter((a) => {
         // Regla estricta: sólo se muestran las fuentes marcadas ahora mismo
-        // (incluida la copia sin conexión y las fuentes propias del usuario).
         if (!selected.has(a.sourceId)) return false;
         if (activeSource !== "all" && a.sourceId !== activeSource) return false;
         if (q) {
@@ -502,11 +504,9 @@ function ConfigSheet({
   selected: Set<string>;
   setSelected: (s: Set<string>) => void;
   custom: CustomSource[];
-  setCustom: (list: CustomSource[]) => void;
+  setCustom: (c: CustomSource[]) => void;
   onClose: () => void;
 }) {
-
-
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
   const [openCat, setOpenCat] = useState<Category | "custom" | null>(null);
 
@@ -516,16 +516,13 @@ function ConfigSheet({
     else next.add(id);
     setLocal(next);
   };
+
   const toggleAll = (cat: Category) => {
     const ids = sourcesByCategory(cat).map((s) => s.id);
     const allOn = ids.every((id) => local.has(id));
     const next = new Set(local);
     ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
     setLocal(next);
-  };
-  const save = () => {
-    setSelected(local);
-    onClose();
   };
 
   return (
@@ -535,7 +532,7 @@ function ConfigSheet({
           <div>
             <h2 className="text-lg font-bold">Seleccionar fuente</h2>
             <p className="text-xs text-muted-foreground">
-              {local.size} de {SOURCES.length} fuentes seleccionadas
+              {local.size} de {SOURCES.length} medios seleccionados
             </p>
           </div>
           <button
@@ -547,119 +544,115 @@ function ConfigSheet({
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
-          {/* Fuentes */}
-          <section>
-            <p className="mb-3 rounded-2xl border border-border bg-card p-3 text-xs leading-relaxed text-muted-foreground">
-              Selecciona o deselecciona cada periódico que desees ver en tu pantalla de
-              inicio y dale al botón guardar.
-            </p>
+        <div className="flex-1 space-y-2 overflow-y-auto px-5 py-4">
+          <p className="rounded-2xl border border-border bg-card p-3 text-xs leading-relaxed text-muted-foreground">
+            Selecciona o deselecciona cada medio que desees ver en tu pantalla de inicio y dale al botón guardar.
+          </p>
 
-            <div className="space-y-2">
-              {CATEGORIES.map((cat) => {
-                const inCat = sourcesByCategory(cat);
-                const allOn = inCat.every((s) => local.has(s.id));
-                const open = openCat === cat;
-                const activeCount = inCat.filter((s) => local.has(s.id)).length;
-                return (
-                  <div key={cat} className="overflow-hidden rounded-2xl border border-border bg-card">
-                    <button
-                      onClick={() => setOpenCat(open ? null : cat)}
-                      className="flex w-full items-center justify-between px-4 py-3 text-left"
-                      aria-expanded={open}
-                    >
-                      <div>
-                        <div className="text-sm font-bold">{cat}</div>
-                        <div className="text-[11px] text-muted-foreground">
-                          {activeCount} de {inCat.length} activadas
-                        </div>
-                      </div>
-                      <ChevronDown
-                        className={
-                          "h-4 w-4 text-muted-foreground transition-transform " +
-                          (open ? "rotate-180" : "")
-                        }
-                      />
-                    </button>
-                    {open && (
-                      <div className="border-t border-border">
-                        <div className="flex justify-end border-b border-border px-4 py-2">
-                          <button
-                            onClick={() => toggleAll(cat)}
-                            className="text-xs font-semibold text-accent-brand hover:underline"
-                          >
-                            {allOn ? "Quitar todo" : "Seleccionar todo"}
-                          </button>
-                        </div>
-                        <ul>
-                          {inCat.map((s, i) => {
-                            const on = local.has(s.id);
-                            return (
-                              <li
-                                key={s.id}
-                                className={
-                                  "flex items-center gap-3 px-4 py-3 " +
-                                  (i > 0 ? "border-t border-border" : "")
-                                }
-                              >
-                                <Checkbox
-                                  id={`src-${s.id}`}
-                                  checked={on}
-                                  onCheckedChange={() => toggle(s.id)}
-                                />
-                                <label
-                                  htmlFor={`src-${s.id}`}
-                                  className="flex-1 cursor-pointer text-sm font-medium"
-                                >
-                                  {s.name}
-                                </label>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {/* Fuentes propias del usuario */}
-              <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          {CATEGORIES.map((cat) => {
+            const inCat = sourcesByCategory(cat);
+            const open = openCat === cat;
+            const activeCount = inCat.filter((s) => local.has(s.id)).length;
+            return (
+              <div
+                key={cat}
+                className="overflow-hidden rounded-2xl border border-border bg-card"
+              >
                 <button
-                  onClick={() => setOpenCat(openCat === "custom" ? null : "custom")}
+                  onClick={() => setOpenCat(open ? null : cat)}
+                  aria-expanded={open}
                   className="flex w-full items-center justify-between px-4 py-3 text-left"
-                  aria-expanded={openCat === "custom"}
                 >
                   <div>
-                    <div className="text-sm font-bold">{CUSTOM_CATEGORY_LABEL}</div>
+                    <div className="text-sm font-bold">{cat}</div>
                     <div className="text-[11px] text-muted-foreground">
-                      {custom.filter((c) => local.has(c.id)).length} de {custom.length} activadas
+                      {activeCount} de {inCat.length} activados
                     </div>
                   </div>
                   <ChevronDown
                     className={
                       "h-4 w-4 text-muted-foreground transition-transform " +
-                      (openCat === "custom" ? "rotate-180" : "")
+                      (open ? "rotate-180" : "")
                     }
                   />
                 </button>
-                {openCat === "custom" && (
-                  <CustomSourcesPanel
-                    items={custom}
-                    setItems={setCustom}
-                    selectedIds={local}
-                    onToggle={toggle}
-                    kind="news"
-                  />
+                {open && (
+                  <div className="border-t border-border">
+                    <div className="flex justify-end border-b border-border px-4 py-2">
+                      <button
+                        onClick={() => toggleAll(cat)}
+                        className="text-xs font-semibold text-accent-brand hover:underline"
+                      >
+                        {inCat.every((s) => local.has(s.id))
+                          ? "Quitar todo"
+                          : "Seleccionar todo"}
+                      </button>
+                    </div>
+                    <ul>
+                      {inCat.map((s, i) => (
+                        <li
+                          key={s.id}
+                          className={
+                            "flex items-center gap-3 px-4 py-3 " +
+                            (i > 0 ? "border-t border-border" : "")
+                          }
+                        >
+                          <Checkbox
+                            id={s.id}
+                            checked={local.has(s.id)}
+                            onCheckedChange={() => toggle(s.id)}
+                          />
+                          <label
+                            htmlFor={s.id}
+                            className="flex-1 cursor-pointer text-sm font-medium"
+                          >
+                            {s.name}
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
-            </div>
-          </section>
+            );
+          })}
+
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+            <button
+              onClick={() => setOpenCat(openCat === "custom" ? null : "custom")}
+              aria-expanded={openCat === "custom"}
+              className="flex w-full items-center justify-between px-4 py-3 text-left"
+            >
+              <div>
+                <div className="text-sm font-bold">{CUSTOM_CATEGORY_LABEL}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {custom.filter((c) => local.has(c.id)).length} de {custom.length} activados
+                </div>
+              </div>
+              <ChevronDown
+                className={
+                  "h-4 w-4 text-muted-foreground transition-transform " +
+                  (openCat === "custom" ? "rotate-180" : "")
+                }
+              />
+            </button>
+            {openCat === "custom" && (
+              <CustomSourcesPanel
+                items={custom}
+                setItems={setCustom}
+                selectedIds={local}
+                onToggle={toggle}
+              />
+            )}
+          </div>
         </div>
 
         <footer className="sticky bottom-0 border-t border-border bg-background px-5 py-3">
           <Button
-            onClick={save}
+            onClick={() => {
+              setSelected(local);
+              onClose();
+            }}
             className="h-11 w-full rounded-full text-sm font-bold"
           >
             <Check className="mr-2 h-4 w-4" />
@@ -670,4 +663,3 @@ function ConfigSheet({
     </div>
   );
 }
-
