@@ -650,22 +650,34 @@ function PodcastConfig({
   setCustom: (list: CustomSource[]) => void;
   onClose: () => void;
 }) {
-  const [local, setLocal] = useState<Set<string>>(new Set(selected));
+  const [localOfficial, setLocalOfficial] = useState<Set<string>>(
+    () => new Set([...selected].filter((id) => !id.startsWith("custom:"))),
+  );
+  const [localCustom, setLocalCustom] = useState<Set<string>>(
+    () => new Set([...selected].filter((id) => id.startsWith("custom:"))),
+  );
   const [openCat, setOpenCat] = useState<PodcastCategory | "custom" | null>(null);
 
-  const toggle = (id: string) => {
-    const next = new Set(local);
+  const toggleOfficial = (id: string) => {
+    const next = new Set(localOfficial);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    setLocal(next);
+    setLocalOfficial(next);
+  };
+
+  const toggleCustom = (id: string) => {
+    const next = new Set(localCustom);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setLocalCustom(next);
   };
 
   const toggleAll = (cat: PodcastCategory) => {
     const ids = podcastsByCategory(cat).map((p) => p.id);
-    const allOn = ids.every((id) => local.has(id));
-    const next = new Set(local);
+    const allOn = ids.every((id) => localOfficial.has(id));
+    const next = new Set(localOfficial);
     ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
-    setLocal(next);
+    setLocalOfficial(next);
   };
 
 
@@ -676,7 +688,7 @@ function PodcastConfig({
           <div>
             <h2 className="text-lg font-bold">Seleccionar fuente</h2>
             <p className="text-xs text-muted-foreground">
-              {local.size} de {PODCASTS.length} programas seleccionados
+              {localOfficial.size + localCustom.size} fuentes seleccionadas
             </p>
           </div>
           <button
@@ -697,7 +709,7 @@ function PodcastConfig({
           {PODCAST_CATEGORIES.map((cat) => {
             const inCat = podcastsByCategory(cat);
             const open = openCat === cat;
-            const activeCount = inCat.filter((p) => local.has(p.id)).length;
+            const activeCount = inCat.filter((p) => localOfficial.has(p.id)).length;
             return (
               <div
                 key={cat}
@@ -728,7 +740,7 @@ function PodcastConfig({
                         onClick={() => toggleAll(cat)}
                         className="text-xs font-semibold text-accent-brand hover:underline"
                       >
-                        {inCat.every((p) => local.has(p.id))
+                        {inCat.every((p) => localOfficial.has(p.id))
                           ? "Quitar todo"
                           : "Seleccionar todo"}
                       </button>
@@ -744,8 +756,8 @@ function PodcastConfig({
                         >
                           <Checkbox
                             id={`pod-${p.id}`}
-                            checked={local.has(p.id)}
-                            onCheckedChange={() => toggle(p.id)}
+                            checked={localOfficial.has(p.id)}
+                            onCheckedChange={() => toggleOfficial(p.id)}
                           />
                           <label
                             htmlFor={`pod-${p.id}`}
@@ -775,7 +787,7 @@ function PodcastConfig({
               <div>
                 <div className="text-sm font-bold">{CUSTOM_CATEGORY_LABEL}</div>
                 <div className="text-[11px] text-muted-foreground">
-                  {custom.filter((c) => local.has(c.id)).length} de {custom.length} activados
+                  {custom.filter((c) => localCustom.has(c.id)).length} de {custom.length} activados
                 </div>
               </div>
               <ChevronDown
@@ -789,8 +801,8 @@ function PodcastConfig({
               <CustomSourcesPanel
                 items={custom}
                 setItems={setCustom}
-                selectedIds={local}
-                onToggle={toggle}
+                selectedIds={localCustom}
+                onToggle={toggleCustom}
                 kind="podcast"
               />
             )}
@@ -801,7 +813,7 @@ function PodcastConfig({
         <footer className="sticky bottom-0 border-t border-border bg-background px-5 py-3">
           <Button
             onClick={() => {
-              setSelected(local);
+              setSelected(new Set([...localOfficial, ...localCustom]));
               onClose();
             }}
             className="h-11 w-full rounded-full text-sm font-bold"
