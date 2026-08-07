@@ -215,10 +215,11 @@ function PodcastsPage() {
           <header className="mb-3 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <AppMenu />
-              <h1 className="truncate text-3xl font-black tracking-tight">
+              <h1 className="pointer-events-none select-none truncate text-3xl font-black tracking-tight [-webkit-touch-callout:none]">
                 <span className="text-foreground">Info</span>
                 <span className="text-accent-brand">Filtro</span>
               </h1>
+
             </div>
             <WeatherWidget weather={weather} />
           </header>
