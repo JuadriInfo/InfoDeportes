@@ -570,7 +570,7 @@ export async function fetchFeedFrom(
         };
       }
       if (!res.ok) {
-        lastError = `HTTP ${res.status}`;
+        lastError = `HTTP ${res.status}${res.statusText ? " " + res.statusText : ""}`;
         console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) → ${lastError}`);
         continue;
       }
