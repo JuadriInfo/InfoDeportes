@@ -48,20 +48,18 @@ export const getCustomEpisodes = createServerFn({ method: "POST" })
               url: z.string().url().max(300),
             }),
           )
-          .max(20),
+          .max(60),
       })
       .parse(data),
   )
   .handler(async ({ data }): Promise<Episode[]> => {
     if (data.feeds.length === 0) return [];
     const { fetchEpisodesFrom } = await import("./podcasts.server");
-    const settled = await Promise.allSettled(
-      data.feeds.map((f) => fetchEpisodesFrom(f.id, f.url, f.name, 15)),
+    return inBatches(
+      data.feeds.map((f) => () => fetchEpisodesFrom(f.id, f.url, f.name, 15)),
     );
-    return settled
-      .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
-      .sort((a, b) => b.publishedAt - a.publishedAt);
   });
+
 
 // Ficha de un programa concreto: portada, título, descripción y su histórico
 // de episodios (para la lista "episodios anteriores").
