@@ -185,9 +185,11 @@ function PodcastsPage() {
   // Por defecto sólo los capítulos más recientes (últimas 48 h). El buscador
   // permite recuperar episodios anteriores.
   const episodes = useMemo(() => {
+    // Sólo programas marcados ahora mismo (incluida la copia sin conexión).
+    const pool = allEpisodes.filter((ep) => selected.has(ep.podcastId));
     const needle = query.trim().toLowerCase();
     if (needle) {
-      return allEpisodes.filter((ep) => {
+      return pool.filter((ep) => {
         const pod = findPodcast(ep.podcastId);
         return `${ep.title} ${ep.description} ${nameOf(ep.podcastId)} ${pod?.publisher ?? ""}`
           .toLowerCase()
@@ -195,10 +197,11 @@ function PodcastsPage() {
       });
     }
     const cutoff = Date.now() - 48 * 3600_000;
-    const recent = allEpisodes.filter((ep) => ep.publishedAt >= cutoff);
+    const recent = pool.filter((ep) => ep.publishedAt >= cutoff);
     // Si ningún programa ha publicado hoy, se muestran los últimos disponibles.
-    return recent.length > 0 ? recent : allEpisodes.slice(0, 12);
-  }, [allEpisodes, query, customName]);
+    return recent.length > 0 ? recent : pool.slice(0, 12);
+  }, [allEpisodes, query, customName, selected]);
+
 
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
@@ -215,10 +218,11 @@ function PodcastsPage() {
           <header className="mb-3 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <AppMenu />
-              <h1 className="truncate text-3xl font-black tracking-tight">
+              <h1 className="pointer-events-none select-none truncate text-3xl font-black tracking-tight [-webkit-touch-callout:none]">
                 <span className="text-foreground">Info</span>
                 <span className="text-accent-brand">Filtro</span>
               </h1>
+
             </div>
             <WeatherWidget weather={weather} />
           </header>
