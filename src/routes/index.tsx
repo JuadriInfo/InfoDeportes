@@ -507,22 +507,37 @@ function ConfigSheet({
   setCustom: (c: CustomSource[]) => void;
   onClose: () => void;
 }) {
-  const [local, setLocal] = useState<Set<string>>(new Set(selected));
+  // Las fuentes oficiales y las añadidas por el usuario se editan en estados
+  // independientes. Así, activar una URL propia nunca puede alterar la
+  // selección global de Nacionales, Internacionales, Agencias, etc.
+  const [localOfficial, setLocalOfficial] = useState<Set<string>>(
+    () => new Set([...selected].filter((id) => !id.startsWith("custom:"))),
+  );
+  const [localCustom, setLocalCustom] = useState<Set<string>>(
+    () => new Set([...selected].filter((id) => id.startsWith("custom:"))),
+  );
   const [openCat, setOpenCat] = useState<Category | "custom" | null>(null);
 
-  const toggle = (id: string) => {
-    const next = new Set(local);
+  const toggleOfficial = (id: string) => {
+    const next = new Set(localOfficial);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    setLocal(next);
+    setLocalOfficial(next);
+  };
+
+  const toggleCustom = (id: string) => {
+    const next = new Set(localCustom);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setLocalCustom(next);
   };
 
   const toggleAll = (cat: Category) => {
     const ids = sourcesByCategory(cat).map((s) => s.id);
-    const allOn = ids.every((id) => local.has(id));
-    const next = new Set(local);
+    const allOn = ids.every((id) => localOfficial.has(id));
+    const next = new Set(localOfficial);
     ids.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
-    setLocal(next);
+    setLocalOfficial(next);
   };
 
   return (
@@ -532,7 +547,7 @@ function ConfigSheet({
           <div>
             <h2 className="text-lg font-bold">Seleccionar fuente</h2>
             <p className="text-xs text-muted-foreground">
-              {local.size} de {SOURCES.length} medios seleccionados
+              {localOfficial.size + localCustom.size} fuentes seleccionadas
             </p>
           </div>
           <button
@@ -552,7 +567,7 @@ function ConfigSheet({
           {CATEGORIES.map((cat) => {
             const inCat = sourcesByCategory(cat);
             const open = openCat === cat;
-            const activeCount = inCat.filter((s) => local.has(s.id)).length;
+            const activeCount = inCat.filter((s) => localOfficial.has(s.id)).length;
             return (
               <div
                 key={cat}
@@ -583,7 +598,7 @@ function ConfigSheet({
                         onClick={() => toggleAll(cat)}
                         className="text-xs font-semibold text-accent-brand hover:underline"
                       >
-                        {inCat.every((s) => local.has(s.id))
+                        {inCat.every((s) => localOfficial.has(s.id))
                           ? "Quitar todo"
                           : "Seleccionar todo"}
                       </button>
@@ -599,8 +614,8 @@ function ConfigSheet({
                         >
                           <Checkbox
                             id={s.id}
-                            checked={local.has(s.id)}
-                            onCheckedChange={() => toggle(s.id)}
+                            checked={localOfficial.has(s.id)}
+                            onCheckedChange={() => toggleOfficial(s.id)}
                           />
                           <label
                             htmlFor={s.id}
@@ -626,7 +641,7 @@ function ConfigSheet({
               <div>
                 <div className="text-sm font-bold">{CUSTOM_CATEGORY_LABEL}</div>
                 <div className="text-[11px] text-muted-foreground">
-                  {custom.filter((c) => local.has(c.id)).length} de {custom.length} activados
+                  {custom.filter((c) => localCustom.has(c.id)).length} de {custom.length} activados
                 </div>
               </div>
               <ChevronDown
@@ -640,8 +655,9 @@ function ConfigSheet({
               <CustomSourcesPanel
                 items={custom}
                 setItems={setCustom}
-                selectedIds={local}
-                onToggle={toggle}
+                selectedIds={localCustom}
+                onToggle={toggleCustom}
+                kind="news"
               />
             )}
           </div>
@@ -650,7 +666,7 @@ function ConfigSheet({
         <footer className="sticky bottom-0 border-t border-border bg-background px-5 py-3">
           <Button
             onClick={() => {
-              setSelected(local);
+              setSelected(new Set([...localOfficial, ...localCustom]));
               onClose();
             }}
             className="h-11 w-full rounded-full text-sm font-bold"
