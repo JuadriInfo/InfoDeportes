@@ -562,128 +562,13 @@ function ConfigSheet({
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {/* Traducción */}
-          <section className="mb-6">
-            <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
-              Idioma
-            </h3>
-            <div className="rounded-2xl border border-border bg-card p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Languages className="h-4 w-4" />
-                    Traducción
-                  </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                    Traduce al español los titulares y resúmenes de medios que no publican en español.
-                  </p>
-                </div>
-                <OnOffSwitch checked={translate} onChange={setTranslate} label="Traducción" />
-              </div>
-            </div>
-          </section>
-
-          {/* Notificaciones */}
-          <section className="mb-6">
-            <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
-              Notificaciones
-            </h3>
-            <div className="rounded-2xl border border-border bg-card p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Bell className="h-4 w-4" />
-                    Alertas
-                  </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                    Recibe notificaciones emergentes en tu móvil solo para avisos de máxima urgencia y alertas críticas.
-                  </p>
-                  {notifDenied && (
-                    <p className="mt-1 text-[11px] font-semibold text-destructive">
-                      Tu navegador tiene bloqueadas las notificaciones para esta app.
-                    </p>
-                  )}
-                </div>
-                <OnOffSwitch
-                  checked={notif}
-                  onChange={async (v) => {
-                    if (!v) {
-                      setNotif(false);
-                      return;
-                    }
-                    const ok = await requestAlertPermission();
-                    setNotifDenied(!ok);
-                    setNotif(ok);
-                  }}
-                  label="Alertas críticas"
-                />
-              </div>
-            </div>
-          </section>
-
-
-          {/* Apariencia */}
-          <section className="mb-6">
-            <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
-              Apariencia
-            </h3>
-            <div className="space-y-3 rounded-2xl border border-border bg-card p-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium">Modo</span>
-                <div className="flex overflow-hidden rounded-full border border-border">
-                  <button
-                    onClick={() => setTheme("light")}
-                    className={
-                      "flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold " +
-                      (theme === "light"
-                        ? "bg-accent-brand text-accent-brand-foreground"
-                        : "text-muted-foreground hover:text-foreground")
-                    }
-                  >
-                    <Sun className="h-3.5 w-3.5" /> Claro
-                  </button>
-                  <button
-                    onClick={() => setTheme("dark")}
-                    className={
-                      "flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold " +
-                      (theme === "dark"
-                        ? "bg-accent-brand text-accent-brand-foreground"
-                        : "text-muted-foreground hover:text-foreground")
-                    }
-                  >
-                    <Moon className="h-3.5 w-3.5" /> Oscuro
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  <Type className="h-4 w-4" /> Tamaño de fuente
-                </span>
-                <div className="flex overflow-hidden rounded-full border border-border">
-                  {(["sm", "md", "lg"] as FontSize[]).map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => setFont(f)}
-                      className={
-                        "px-3 py-1.5 text-xs font-semibold " +
-                        (font === f
-                          ? "bg-accent-brand text-accent-brand-foreground"
-                          : "text-muted-foreground hover:text-foreground")
-                      }
-                    >
-                      {f === "sm" ? "Pequeña" : f === "md" ? "Mediana" : "Grande"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-
           {/* Fuentes */}
           <section>
-            <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
-              Fuentes
-            </h3>
+            <p className="mb-3 rounded-2xl border border-border bg-card p-3 text-xs leading-relaxed text-muted-foreground">
+              Selecciona o deselecciona cada periódico que desees ver en tu pantalla de
+              inicio y dale al botón guardar.
+            </p>
+
             <div className="space-y-2">
               {CATEGORIES.map((cat) => {
                 const inCat = sourcesByCategory(cat);
