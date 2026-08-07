@@ -471,17 +471,23 @@ function AudioPlayer({
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [viaProxy, setViaProxy] = useState(false);
 
   useEffect(() => {
     setCurrent(0);
     setDuration(0);
+    setViaProxy(false);
+  }, [episode.audio]);
+
+  useEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.play().then(
       () => setPlaying(true),
       () => setPlaying(false),
     );
-  }, [episode.audio]);
+  }, [episode.audio, viaProxy]);
+
 
   const toggle = () => {
     const el = ref.current;
