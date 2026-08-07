@@ -490,36 +490,17 @@ function EmptyState({ onConfigure }: { onConfigure: () => void }) {
 function ConfigSheet({
   selected,
   setSelected,
-  theme,
-  setTheme,
-  font,
-  setFont,
-  notif,
-  setNotif,
-  notifDenied,
-  setNotifDenied,
   custom,
   setCustom,
-  translate,
-  setTranslate,
   onClose,
 }: {
   selected: Set<string>;
   setSelected: (s: Set<string>) => void;
-  theme: Theme;
-  setTheme: (t: Theme) => void;
-  font: FontSize;
-  setFont: (f: FontSize) => void;
-  notif: boolean;
-  setNotif: (v: boolean) => void;
-  notifDenied: boolean;
-  setNotifDenied: (v: boolean) => void;
   custom: CustomSource[];
   setCustom: (list: CustomSource[]) => void;
-  translate: boolean;
-  setTranslate: (v: boolean) => void;
   onClose: () => void;
 }) {
+
 
   const [local, setLocal] = useState<Set<string>>(new Set(selected));
   const [openCat, setOpenCat] = useState<Category | "custom" | null>(null);
