@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -6,19 +6,11 @@ import {
   Search,
   Settings2,
   ExternalLink,
-  MapPin,
   X,
   Check,
   ChevronDown,
   Share2,
-  Sun,
-  Moon,
-  Type,
-  Bell,
   ArrowUp,
-  CheckCircle2,
-  AlertTriangle,
-  Languages,
 } from "lucide-react";
 import {
   SOURCES,
@@ -45,14 +37,17 @@ import { useOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
+import { SecretAdmin, SECRET_PHRASE } from "@/components/secret-admin";
 import { useTranslatedArticles } from "@/lib/translate";
-import { lastSection, rememberSection } from "@/lib/section";
-import { requestAlertPermission, useCriticalAlerts } from "@/lib/alerts";
-import { OnOffSwitch } from "@/components/ui/onoff-switch";
+import { rememberSection } from "@/lib/section";
+import { useCriticalAlerts } from "@/lib/alerts";
+import { useAppSettings } from "@/lib/settings";
+import { useScrollMemory } from "@/lib/scroll-memory";
 import { Input } from "@/components/ui/input";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
