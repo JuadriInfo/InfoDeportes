@@ -307,10 +307,10 @@ function InfoFiltro() {
             </button>
           </div>
 
-
+          <BannerSlot />
         </div>
 
-        <BannerSlot />
+
 
         {/* Feed */}
         <div id="feed" className="pt-4">
