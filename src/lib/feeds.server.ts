@@ -541,6 +541,7 @@ export async function fetchFeedFrom(
   };
 
   let lastError = "Sin respuesta";
+  let lastHttpError: string | null = null;
   for (const strategy of STRATEGIES) {
     // Si el host acaba de devolver 429, se salta la vía directa y se usa proxy.
     if (strategy.id === "direct" && isCoolingDown(src.feed) && !force) continue;
@@ -571,6 +572,7 @@ export async function fetchFeedFrom(
       }
       if (!res.ok) {
         lastError = `HTTP ${res.status}${res.statusText ? " " + res.statusText : ""}`;
+        lastHttpError = lastError;
         console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) → ${lastError}`);
         continue;
       }
@@ -611,7 +613,7 @@ export async function fetchFeedFrom(
       console.warn(`[InfoFiltro] "${src.name}" (${strategy.id}) falló:`, lastError);
     }
   }
-  return { ...base, error: lastError, fetchedAt: Date.now() };
+  return { ...base, error: lastHttpError ?? lastError, fetchedAt: Date.now() };
 }
 
 

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Settings2,
   X,
@@ -35,7 +35,7 @@ import { useAppSettings } from "@/lib/settings";
 import { useScrollMemory } from "@/lib/scroll-memory";
 
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
-import { useOfflineData } from "@/lib/offline";
+import { useSelectedOfflineData } from "@/lib/offline";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
 import { BannerSlot } from "@/components/banner-slot";
@@ -180,7 +180,15 @@ function PodcastsPage() {
     [episodesQuery.data, customQuery.data],
   );
   // Copia local: los últimos episodios siguen visibles sin conexión.
-  const allEpisodes = useOfflineData<Episode>("episodes", liveEpisodes);
+  const episodeIsSelected = useCallback(
+    (episode: Episode) => selected.has(episode.podcastId),
+    [selected],
+  );
+  const allEpisodes = useSelectedOfflineData<Episode>(
+    "episodes",
+    liveEpisodes,
+    episodeIsSelected,
+  );
 
   // Por defecto sólo los capítulos más recientes (últimas 48 h). El buscador
   // permite recuperar episodios anteriores.

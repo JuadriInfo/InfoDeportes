@@ -44,3 +44,13 @@ export function useOfflineData<T>(key: string, live: T[] | undefined): T[] {
     return readSnapshot<T>(key) ?? [];
   }, [key, live]);
 }
+
+/** Evita que un snapshot antiguo reintroduzca fuentes desmarcadas. */
+export function useSelectedOfflineData<T>(
+  key: string,
+  live: T[] | undefined,
+  isSelected: (item: T) => boolean,
+): T[] {
+  const items = useOfflineData(key, live);
+  return useMemo(() => items.filter(isSelected), [items, isSelected]);
+}

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Settings2,
@@ -33,7 +33,7 @@ import {
   type CustomSource,
 } from "@/lib/custom-sources";
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
-import { useOfflineData } from "@/lib/offline";
+import { useSelectedOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
@@ -203,7 +203,15 @@ function InfoFiltro() {
     [articlesQuery.data, customQuery.data],
   );
   // Copia local: la portada sigue disponible sin conexión.
-  const rawArticles = useOfflineData<Article>("articles", liveArticles);
+  const articleIsSelected = useCallback(
+    (article: Article) => selected.has(article.sourceId),
+    [selected],
+  );
+  const rawArticles = useSelectedOfflineData<Article>(
+    "articles",
+    liveArticles,
+    articleIsSelected,
+  );
   const articles = useTranslatedArticles(rawArticles, translate);
 
   // Vigilancia en segundo plano de avisos de máxima urgencia.
