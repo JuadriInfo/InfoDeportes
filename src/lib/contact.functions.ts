@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 // Buzón interno de InfoFiltro. La dirección nunca se expone en la interfaz.
-const CONTACT_INBOX = "juadristudio@gmail.com";
+const CONTACT_INBOX = "appinfofiltro@gmail.com";
 
 export const sendContactMessage = createServerFn({ method: "POST" })
   .inputValidator((data) =>
