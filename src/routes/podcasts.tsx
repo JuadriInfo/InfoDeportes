@@ -86,6 +86,13 @@ function PodcastsPage() {
   const [custom, setCustom] = useState<CustomSource[]>([]);
   const [customReady, setCustomReady] = useState(false);
 
+  // Ajustes globales (tema, tamaño de letra, alertas y traducción).
+  useAppSettings();
+  // Memoria de posición al volver de un episodio o de la sección de noticias.
+  useScrollMemory("podcasts", !detail);
+
+
+
   useEffect(() => {
     rememberSection("podcasts");
     const last = cachedWeather();
