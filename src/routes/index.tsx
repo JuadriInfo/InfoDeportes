@@ -256,17 +256,18 @@ function InfoFiltro() {
                   onClick={() => rememberSection("podcasts")}
                   className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
                 >
-                  Ir a Podcasts
+                  Ir a podcast
                 </Link>
                 <button
                   onClick={() => setShowConfig(true)}
-                  aria-label="Configuración"
+                  aria-label="Seleccionar fuente"
                   className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
                 >
                   <Settings2 className="h-4 w-4" />
-                  <span className="hidden sm:inline">Configuración</span>
+                  <span className="hidden sm:inline">Seleccionar fuente</span>
                 </button>
               </div>
+
             </div>
           </header>
 
