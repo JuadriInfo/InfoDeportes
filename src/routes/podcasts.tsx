@@ -354,7 +354,7 @@ function PodcastsPage() {
             </div>
           ) : (
             <ul className="space-y-3">
-              {episodes.map((ep) => (
+              {shown.map((ep) => (
                 <EpisodeCard
                   key={ep.id}
                   episode={ep}
@@ -367,8 +367,19 @@ function PodcastsPage() {
                   }}
                 />
               ))}
+              {visible < episodes.length && (
+                <li>
+                  <button
+                    onClick={() => setVisible((v) => v + 25)}
+                    className="w-full rounded-2xl border border-border bg-card py-3 text-xs font-bold hover:border-accent-brand/50"
+                  >
+                    Ver más episodios
+                  </button>
+                </li>
+              )}
             </ul>
           )}
+
         </div>
       </div>
 
