@@ -107,10 +107,44 @@ function PrivacyPage() {
           </p>
         </Section>
 
+        <Section title="Publicidad">
+          <p>
+            La app puede mostrar publicidad proporcionada por Google AdMob y otros servicios
+            publicitarios de terceros. Estos servicios pueden utilizar identificadores anónimos
+            del dispositivo para mostrar anuncios relevantes. No se asocia ningún anuncio a datos
+            personales identificables. Puedes consultar la política de privacidad de Google en{" "}
+            <a
+              className="text-accent-brand underline"
+              href="https://policies.google.com/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              policies.google.com/privacy
+            </a>
+            .
+          </p>
+        </Section>
+
         <Section title="Menores">
           <p>
             InfoFiltro es una app informativa de carácter general y no está dirigida
             específicamente a menores de 13 años.
+          </p>
+        </Section>
+
+        <Section title="Cumplimiento del RGPD">
+          <p>
+            InfoFiltro cumple con el Reglamento General de Protección de Datos de la Unión
+            Europea (RGPD / GDPR). Dado que no recopilamos datos personales identificables, no
+            existe base de tratamiento que declarar más allá de las preferencias locales
+            guardadas en tu propio dispositivo, que permanecen bajo tu control en todo momento.
+          </p>
+        </Section>
+
+        <Section title="Jurisdicción">
+          <p>
+            Esta aplicación es desarrollada por un particular con residencia en España y se rige
+            por la legislación española y europea en materia de protección de datos.
           </p>
         </Section>
 
