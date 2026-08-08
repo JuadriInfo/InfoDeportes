@@ -8,6 +8,8 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  Play,
+
   Search,
   ArrowUp,
   Headphones,
