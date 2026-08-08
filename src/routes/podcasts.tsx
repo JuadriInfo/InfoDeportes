@@ -8,10 +8,9 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
-  Search,
   Play,
-  Pause,
+
+  Search,
   ArrowUp,
   Headphones,
 } from "lucide-react";
@@ -39,6 +38,7 @@ import { useSelectedOfflineData } from "@/lib/offline";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
 import { BannerSlot } from "@/components/banner-slot";
+import { useAudio } from "@/components/audio-player";
 
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
 import {
@@ -80,7 +80,6 @@ function PodcastsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
-  const [playing, setPlaying] = useState<Episode | null>(null);
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<
     { id: string; name: string; feedUrl?: string; openList?: boolean } | null
@@ -95,6 +94,16 @@ function PodcastsPage() {
   useAppSettings();
   // Memoria de posición al volver de un episodio o de la sección de noticias.
   useScrollMemory("podcasts", !detail);
+
+  // Reproductor global: vive en la raíz de la app, así el audio no se corta al
+  // cambiar de sección.
+  const {
+    episode: playing,
+    play: playAudio,
+    stop: stopAudio,
+    registerShowEpisodes,
+  } = useAudio();
+
 
 
 
@@ -140,8 +149,8 @@ function PodcastsPage() {
   }, [ready, selected.size]);
 
   useEffect(() => {
-    if (playing && !selected.has(playing.podcastId)) setPlaying(null);
-  }, [selected, playing]);
+    if (playing && !selected.has(playing.podcastId)) stopAudio();
+  }, [selected, playing, stopAudio]);
   const ids = useMemo(
     () => [...selected].filter((id) => !id.startsWith("custom:")).sort(),
     [selected],
@@ -156,6 +165,23 @@ function PodcastsPage() {
   const customName = useMemo(() => new Map(custom.map((c) => [c.id, c.name])), [custom]);
   const nameOf = (podcastId: string) =>
     findPodcast(podcastId)?.name ?? customName.get(podcastId) ?? "Podcast";
+
+  // Mientras se está en esta pantalla, el reproductor global puede abrir el
+  // listado de episodios anteriores del programa en curso.
+  useEffect(() => {
+    registerShowEpisodes((ep) => {
+      const c = custom.find((x) => x.id === ep.podcastId);
+      setDetail({
+        id: ep.podcastId,
+        name: findPodcast(ep.podcastId)?.name ?? c?.name ?? "Podcast",
+        openList: true,
+        ...(c ? { feedUrl: c.url } : {}),
+      });
+    });
+    return () => registerShowEpisodes(null);
+  }, [custom, registerShowEpisodes]);
+
+
 
   const fetchFn = useServerFn(getEpisodes);
   const episodesQuery = useQuery({
@@ -212,6 +238,15 @@ function PodcastsPage() {
     // Si ningún programa ha publicado hoy, se muestran los últimos disponibles.
     return recent.length > 0 ? recent : pool.slice(0, 12);
   }, [allEpisodes, query, customName, selected]);
+
+  // Renderizado progresivo: aunque haya cientos de episodios seleccionados,
+  // sólo se pintan los primeros y el resto se añade al desplazarse.
+  const PAGE = 25;
+  const [visible, setVisible] = useState(PAGE);
+  useEffect(() => setVisible(PAGE), [query, ids.length, customFeeds.length]);
+  const shown = useMemo(() => episodes.slice(0, visible), [episodes, visible]);
+
+
 
 
   const [showTop, setShowTop] = useState(false);
@@ -319,7 +354,7 @@ function PodcastsPage() {
             </div>
           ) : (
             <ul className="space-y-3">
-              {episodes.map((ep) => (
+              {shown.map((ep) => (
                 <EpisodeCard
                   key={ep.id}
                   episode={ep}
@@ -328,12 +363,23 @@ function PodcastsPage() {
                   onPlay={() => {
                     // No se reinicia si ya está sonando: el reproductor conserva
                     // la posición exacta al pausar y reanudar.
-                    if (playing?.id !== ep.id) setPlaying(ep);
+                    playAudio(ep, nameOf(ep.podcastId));
                   }}
                 />
               ))}
+              {visible < episodes.length && (
+                <li>
+                  <button
+                    onClick={() => setVisible((v) => v + 25)}
+                    className="w-full rounded-2xl border border-border bg-card py-3 text-xs font-bold hover:border-accent-brand/50"
+                  >
+                    Ver más episodios
+                  </button>
+                </li>
+              )}
             </ul>
           )}
+
         </div>
       </div>
 
@@ -349,23 +395,6 @@ function PodcastsPage() {
       )}
 
 
-      {playing && (
-        <AudioPlayer
-          episode={playing}
-          sourceName={nameOf(playing.podcastId)}
-          onClose={() => setPlaying(null)}
-          onShowEpisodes={() => {
-            const c = custom.find((x) => x.id === playing.podcastId);
-            setDetail({
-              id: playing.podcastId,
-              name: nameOf(playing.podcastId),
-              openList: true,
-              ...(c ? { feedUrl: c.url } : {}),
-            });
-          }}
-        />
-      )}
-
       {detail && (
         <PodcastDetail
           podcastId={detail.id}
@@ -373,7 +402,7 @@ function PodcastsPage() {
           {...(detail.feedUrl ? { feedUrl: detail.feedUrl } : {})}
           onClose={() => setDetail(null)}
           onPlay={(ep) => {
-            if (playing?.id !== ep.id) setPlaying(ep);
+            playAudio(ep, nameOf(ep.podcastId));
           }}
           activeId={playing?.id ?? null}
           openList={detail.openList ?? false}
@@ -464,178 +493,6 @@ function EpisodeCard({
   );
 }
 
-function fmtTime(s: number): string {
-  if (!Number.isFinite(s) || s < 0) return "0:00";
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${String(sec).padStart(2, "0")}`;
-}
-
-function AudioPlayer({
-  episode,
-  sourceName,
-  onClose,
-  onShowEpisodes,
-}: {
-  episode: Episode;
-  sourceName: string;
-  onClose: () => void;
-  onShowEpisodes: () => void;
-}) {
-  const ref = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
-  const [current, setCurrent] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [viaProxy, setViaProxy] = useState(false);
-
-  useEffect(() => {
-    setCurrent(0);
-    setDuration(0);
-    setViaProxy(false);
-  }, [episode.audio]);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.play().then(
-      () => setPlaying(true),
-      () => setPlaying(false),
-    );
-  }, [episode.audio, viaProxy]);
-
-
-  const toggle = () => {
-    const el = ref.current;
-    if (!el) return;
-    if (el.paused) el.play().then(() => setPlaying(true), () => {});
-    else {
-      el.pause();
-      setPlaying(false);
-    }
-  };
-
-  // Saltos acumulativos de 10 s en ambos sentidos.
-  const skip = (delta: number) => {
-    const el = ref.current;
-    if (!el) return;
-    const max = el.duration || duration || 0;
-    const next = Math.min(Math.max(0, el.currentTime + delta), max || el.currentTime + delta);
-    el.currentTime = next;
-    setCurrent(next);
-  };
-
-  const pct = duration > 0 ? (current / duration) * 100 : 0;
-
-
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/97 backdrop-blur-md">
-      <div className="mx-auto max-w-2xl px-5 pb-6 pt-4">
-        <div className="mb-3 flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-accent-brand">
-              {sourceName}
-            </div>
-            <h3 className="mt-1 line-clamp-3 text-base font-bold leading-snug">
-              {episode.title}
-            </h3>
-            <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-foreground">
-              {timeAgo(episode.publishedAt)}
-              {formatDuration(episode.duration) && ` · ${formatDuration(episode.duration)}`}
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Cerrar reproductor"
-            className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="mb-3 flex items-center justify-center gap-6">
-          <button
-            onClick={() => skip(-10)}
-            aria-label="Retroceder 10 segundos"
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground"
-          >
-            <ChevronLeft className="h-6 w-6" />
-          </button>
-          <button
-            onClick={toggle}
-            aria-label={playing ? "Pausar" : "Reproducir"}
-            className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-brand text-accent-brand-foreground"
-          >
-            {playing ? <Pause className="h-7 w-7" /> : <Play className="h-7 w-7" />}
-          </button>
-          <button
-            onClick={() => skip(10)}
-            aria-label="Avanzar 10 segundos"
-            className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-foreground"
-          >
-            <ChevronRight className="h-6 w-6" />
-          </button>
-        </div>
-
-        <div className="mb-3 flex justify-center">
-          <button
-            onClick={onShowEpisodes}
-            className="rounded-full border border-border bg-card px-4 py-2 text-xs font-bold hover:border-accent-brand/50"
-          >
-            Episodios anteriores
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="w-10 shrink-0 text-[11px] tabular-nums text-muted-foreground">
-            {fmtTime(current)}
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={duration || 0}
-            step={0.5}
-            value={current}
-            aria-label="Progreso"
-            onInput={(e) => {
-              const v = Number(e.currentTarget.value);
-              setCurrent(v);
-              if (ref.current) ref.current.currentTime = v;
-            }}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setCurrent(v);
-              if (ref.current) ref.current.currentTime = v;
-            }}
-            className="h-2.5 flex-1 cursor-pointer touch-none appearance-none rounded-full bg-muted [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[var(--accent-brand)] [&::-webkit-slider-thumb]:shadow"
-            style={{
-              background: `linear-gradient(to right, var(--accent-brand) ${pct}%, var(--muted) ${pct}%)`,
-            }}
-          />
-          <span className="w-10 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
-            {fmtTime(duration)}
-          </span>
-        </div>
-      </div>
-      <audio
-        ref={ref}
-        src={viaProxy ? `/api/public/audio?url=${encodeURIComponent(episode.audio)}` : episode.audio}
-        preload="metadata"
-        crossOrigin={viaProxy ? undefined : "anonymous"}
-        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-        onError={() => {
-          // "Antiseguro": si el servidor del podcast bloquea la reproducción
-          // directa, se reintenta a través del puente interno.
-          if (!viaProxy) setViaProxy(true);
-        }}
-      />
-
-    </div>
-  );
-}
 
 function PodcastConfig({
   selected,

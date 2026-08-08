@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerOfflineSupport } from "../lib/pwa";
+import { AudioProvider } from "../components/audio-player";
+
 
 function NotFoundComponent() {
   return (
@@ -150,8 +152,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* Capa de audio global: el podcast sigue sonando al cambiar de sección. */}
+      <AudioProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </AudioProvider>
     </QueryClientProvider>
   );
 }
+
