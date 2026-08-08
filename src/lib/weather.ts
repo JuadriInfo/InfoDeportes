@@ -150,10 +150,10 @@ export async function fetchWeather(): Promise<Weather | null> {
       { timeout: 6000, maximumAge: 600_000 },
     );
   });
+  const previous = cachedWeather();
   if (pos) {
     // Si no se resuelve el nombre exacto, se reutiliza el último conocido en
     // lugar de mostrar un texto genérico como "Tu ubicación".
-    const previous = cachedWeather();
     const w = await fetchAt(
       pos.coords.latitude,
       pos.coords.longitude,
@@ -162,9 +162,21 @@ export async function fetchWeather(): Promise<Weather | null> {
     );
     if (w) return w;
   }
-  // Fallback: Sevilla
-  return (
-    (await fetchAt(SEVILLA.latitude, SEVILLA.longitude, SEVILLA.city, SEVILLA.region)) ??
-    cachedWeather()
-  );
+
+  // Sin geolocalización disponible en este momento (permiso denegado
+  // temporalmente, app en reposo, sin red…): NUNCA se sobrescribe la ubicación
+  // ya conocida del usuario. Se refresca la temperatura de SU localidad.
+  if (previous) {
+    const refreshed = await fetchAt(
+      previous.latitude,
+      previous.longitude,
+      previous.city,
+      previous.region,
+    );
+    return refreshed ?? previous;
+  }
+
+  // Primer uso sin ubicación: Sevilla por defecto.
+  return await fetchAt(SEVILLA.latitude, SEVILLA.longitude, SEVILLA.city, SEVILLA.region);
 }
+
