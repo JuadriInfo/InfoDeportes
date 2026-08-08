@@ -146,6 +146,48 @@ export type Database = {
         }
         Relationships: []
       }
+      podcast_episodes: {
+        Row: {
+          audio: string
+          created_at: string
+          description: string
+          duration: string | null
+          episode_key: string
+          id: string
+          image: string | null
+          podcast_id: string
+          published_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          audio: string
+          created_at?: string
+          description?: string
+          duration?: string | null
+          episode_key: string
+          id?: string
+          image?: string | null
+          podcast_id: string
+          published_at?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audio?: string
+          created_at?: string
+          description?: string
+          duration?: string | null
+          episode_key?: string
+          id?: string
+          image?: string | null
+          podcast_id?: string
+          published_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
