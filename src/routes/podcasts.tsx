@@ -237,6 +237,15 @@ function PodcastsPage() {
     return recent.length > 0 ? recent : pool.slice(0, 12);
   }, [allEpisodes, query, customName, selected]);
 
+  // Renderizado progresivo: aunque haya cientos de episodios seleccionados,
+  // sólo se pintan los primeros y el resto se añade al desplazarse.
+  const PAGE = 25;
+  const [visible, setVisible] = useState(PAGE);
+  useEffect(() => setVisible(PAGE), [query, ids.length, customFeeds.length]);
+  const shown = useMemo(() => episodes.slice(0, visible), [episodes, visible]);
+
+
+
 
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
