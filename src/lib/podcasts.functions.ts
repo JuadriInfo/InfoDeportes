@@ -2,9 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Episode } from "./podcasts";
 
+// Lectura desde la caché interna: el móvil nunca descarga feeds de podcast.
 export const getEpisodes = createServerFn({ method: "GET" })
   .inputValidator((data) =>
-    z.object({ podcastIds: z.array(z.string()).max(100) }).parse(data),
+    z
+      .object({
+        podcastIds: z.array(z.string()).max(100),
+        limit: z.number().int().min(1).max(400).default(200),
+      })
+      .parse(data),
   )
   .handler(async ({ data }): Promise<Episode[]> => {
     const { PODCASTS } = await import("./podcasts");
@@ -13,9 +19,44 @@ export const getEpisodes = createServerFn({ method: "GET" })
     );
     if (valid.length === 0) return [];
 
-    const { fetchEpisodes, episodesInBatches } = await import("./podcasts.server");
-    return episodesInBatches(valid.map((id) => () => fetchEpisodes(id, 15)));
+    const { publicClient } = await import("./supabase-public.server");
+    const supabase = publicClient();
+    const read = async () =>
+      supabase
+        .from("podcast_episodes")
+        .select("episode_key, podcast_id, title, description, audio, image, duration, published_at")
+        .in("podcast_id", valid)
+        .order("published_at", { ascending: false })
+        .limit(data.limit);
+
+    let { data: rows, error } = await read();
+    if (error) {
+      console.warn("[InfoFiltro] lectura de episodios falló:", error.message);
+      return [];
+    }
+
+    // Arranque en frío: si la caché aún está vacía, se rellena al vuelo.
+    if (!rows || rows.length === 0) {
+      const { ingestPodcast } = await import("./podcast-ingest.server");
+      const pending = PODCASTS.filter((p) => valid.includes(p.id)).slice(0, 12);
+      await Promise.allSettled(
+        pending.map((p) => ingestPodcast(p.id, p.feed, p.name, 15)),
+      );
+      ({ data: rows } = await read());
+    }
+
+    return (rows ?? []).map((r) => ({
+      id: String(r.episode_key),
+      podcastId: String(r.podcast_id),
+      title: String(r.title),
+      description: String(r.description ?? ""),
+      publishedAt: new Date(String(r.published_at)).getTime(),
+      audio: String(r.audio),
+      ...(r.image ? { image: String(r.image) } : {}),
+      ...(r.duration ? { duration: String(r.duration) } : {}),
+    }));
   });
+
 
 
 
