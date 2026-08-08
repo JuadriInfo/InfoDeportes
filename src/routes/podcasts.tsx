@@ -8,10 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   Search,
-  Play,
-  Pause,
   ArrowUp,
   Headphones,
 } from "lucide-react";
