@@ -167,6 +167,23 @@ function PodcastsPage() {
   const nameOf = (podcastId: string) =>
     findPodcast(podcastId)?.name ?? customName.get(podcastId) ?? "Podcast";
 
+  // Mientras se está en esta pantalla, el reproductor global puede abrir el
+  // listado de episodios anteriores del programa en curso.
+  useEffect(() => {
+    registerShowEpisodes((ep) => {
+      const c = custom.find((x) => x.id === ep.podcastId);
+      setDetail({
+        id: ep.podcastId,
+        name: findPodcast(ep.podcastId)?.name ?? c?.name ?? "Podcast",
+        openList: true,
+        ...(c ? { feedUrl: c.url } : {}),
+      });
+    });
+    return () => registerShowEpisodes(null);
+  }, [custom, registerShowEpisodes]);
+
+
+
   const fetchFn = useServerFn(getEpisodes);
   const episodesQuery = useQuery({
     queryKey: ["episodes", ids],
