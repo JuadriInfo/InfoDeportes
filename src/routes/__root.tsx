@@ -150,8 +150,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* Capa de audio global: el podcast sigue sonando al cambiar de sección. */}
+      <AudioProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </AudioProvider>
     </QueryClientProvider>
   );
 }
+
