@@ -96,6 +96,16 @@ function PodcastsPage() {
   // Memoria de posición al volver de un episodio o de la sección de noticias.
   useScrollMemory("podcasts", !detail);
 
+  // Reproductor global: vive en la raíz de la app, así el audio no se corta al
+  // cambiar de sección.
+  const {
+    episode: playing,
+    play: playAudio,
+    stop: stopAudio,
+    registerShowEpisodes,
+  } = useAudio();
+
+
 
 
   useEffect(() => {
