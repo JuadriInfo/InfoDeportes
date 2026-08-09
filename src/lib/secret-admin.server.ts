@@ -27,7 +27,14 @@ export interface SecretStatus {
   /** URL del feed, útil para diagnosticar a mano. */
   feed: string | null;
   fetchedAt: number | null;
+  /** Fallos consecutivos acumulados (0 = funciona). */
+  failStreak: number;
+  /** Frecuencia actual de reintento en texto ("cada 15 min"). */
+  retryEvery: string;
+  /** Próximo reintento previsto. */
+  nextRetryAt: number | null;
 }
+
 
 export interface SecretSubmission {
   name: string;
