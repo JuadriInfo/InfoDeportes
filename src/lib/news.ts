@@ -2,7 +2,8 @@ export type Category =
   | "Nacionales"
   | "Internacionales"
   | "Agencias"
-  | "Verificación";
+  | "Verificación"
+  | "Deportes";
 
 /** Categorías que se muestran en la configuración de Periódicos. */
 export const CATEGORIES: Category[] = [
@@ -10,6 +11,7 @@ export const CATEGORIES: Category[] = [
   "Internacionales",
   "Agencias",
   "Verificación",
+  "Deportes",
 ];
 
 
