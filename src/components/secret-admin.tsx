@@ -45,6 +45,7 @@ interface Payload {
 export function SecretAdmin({ onExit }: { onExit: () => void }) {
   const load = useServerFn(secretAdminData);
   const recheck = useServerFn(secretAdminRecheck);
+  const repairAll = useServerFn(secretAdminRepairAll);
 
   const [pass, setPass] = useState("");
   const [unlocked, setUnlocked] = useState(false);
@@ -54,6 +55,9 @@ export function SecretAdmin({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<"status" | "urls">("status");
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [repairing, setRepairing] = useState(false);
+  const [repairInfo, setRepairInfo] = useState("");
+  const [attempt, setAttempt] = useState<Record<string, string>>({});
 
   const unlock = async () => {
     setLoading(true);
