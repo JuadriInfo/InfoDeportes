@@ -27,7 +27,14 @@ export interface SecretStatus {
   /** URL del feed, útil para diagnosticar a mano. */
   feed: string | null;
   fetchedAt: number | null;
+  /** Fallos consecutivos acumulados (0 = funciona). */
+  failStreak: number;
+  /** Frecuencia actual de reintento en texto ("cada 15 min"). */
+  retryEvery: string;
+  /** Próximo reintento previsto. */
+  nextRetryAt: number | null;
 }
+
 
 export interface SecretSubmission {
   name: string;
@@ -50,9 +57,10 @@ function httpCode(error: string | null): number | null {
 }
 
 export async function loadSecretAdminData(): Promise<SecretAdminData> {
+  const { retryDelayMs, retryLabel } = await import("./ingest.server");
   const { data: statusRows } = await supabaseAdmin
     .from("feed_sources_status")
-    .select("source_id, ok, count, error, strategy, fetched_at");
+    .select("source_id, ok, count, error, strategy, fetched_at, fail_streak, next_retry_at");
   const byId = new Map((statusRows ?? []).map((r) => [String(r.source_id), r]));
 
   const build = (
@@ -63,22 +71,33 @@ export async function loadSecretAdminData(): Promise<SecretAdminData> {
     category: string,
     feed: string | null,
   ): SecretStatus => {
-    const r = byId.get(key);
-    const error = r ? ((r.error as string | null) ?? null) : "Sin comprobar todavía";
+    const r = byId.get(key) as Record<string, unknown> | undefined;
+    const error = r ? ((r["error"] as string | null) ?? null) : "Sin comprobar todavía";
+    const failStreak = Number(r?.["fail_streak"] ?? 0);
+    const fetchedAt = r ? new Date(String(r["fetched_at"])).getTime() : null;
+    const nextRaw = r?.["next_retry_at"];
     return {
       id,
       name,
       kind,
       category,
-      ok: Boolean(r?.ok),
-      count: Number(r?.count ?? 0),
+      ok: Boolean(r?.["ok"]),
+      count: Number(r?.["count"] ?? 0),
       error,
       code: httpCode(error),
-      strategy: r ? ((r.strategy as string | null) ?? null) : null,
+      strategy: r ? ((r["strategy"] as string | null) ?? null) : null,
       feed,
-      fetchedAt: r ? new Date(String(r.fetched_at)).getTime() : null,
+      fetchedAt,
+      failStreak,
+      retryEvery: retryLabel(failStreak),
+      nextRetryAt: nextRaw
+        ? new Date(String(nextRaw)).getTime()
+        : fetchedAt
+          ? fetchedAt + retryDelayMs(failStreak)
+          : null,
     };
   };
+
 
   const statuses: SecretStatus[] = [
     ...SOURCES.map((s) => build(s.id, s.id, s.name, "news", s.category, s.feed)),

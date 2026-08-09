@@ -65,7 +65,7 @@ export const SOURCES: Source[] = [
   { id: "nyt", name: "The New York Times", category: "Internacionales", feed: "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml", site: "https://www.nytimes.com", lang: "en" },
   // Agencias
   { id: "europapress", name: "Europa Press", category: "Agencias", feed: "https://www.europapress.es/rss/rss.aspx", site: "https://www.europapress.es" },
-  { id: "ap", name: "Associated Press (AP)", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Aapnews.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://apnews.com" },
+  { id: "ap", name: "Associated Press (AP)", category: "Agencias", feed: "https://rsshub.app/apnews/topics/apf-topnews", site: "https://apnews.com" },
   { id: "afp", name: "Agence France-Presse (AFP)", category: "Agencias", feed: "https://news.google.com/rss/search?q=AFP+when%3A1d&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.afp.com/es", todayOnly: true },
   { id: "kyodo", name: "Kyodo News", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Akyodonews.net&hl=es&gl=ES&ceid=ES%3Aes", site: "https://english.kyodonews.net" },
   { id: "yonhap", name: "Yonhap News Agency", category: "Agencias", feed: "https://sp.yna.co.kr/RSS/news.xml", site: "https://sp.yna.co.kr" },

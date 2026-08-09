@@ -17,10 +17,20 @@ const FRESH_MS = 20 * 60 * 1000;
 // Medios que bloquean con HTTP 429 (Público, AP, AFP, Kyodo, France 24…):
 // se refrescan mucho más despacio y entre medias se sirve la copia guardada.
 const FRESH_SLOW_MS = 45 * 60 * 1000;
-// Tras un intento fallido no se reintenta enseguida (espera creciente). Si el
-// medio respondió 429, la espera es mucho mayor.
-const RETRY_AFTER_FAIL_MS = 20 * 60 * 1000;
-const RETRY_AFTER_429_MS = 60 * 60 * 1000;
+// Reintentos inteligentes: la espera crece con los fallos consecutivos.
+// 0-1 fallos → 15 min · 2-4 → 1 h · 5-9 → 3 h · 10 o más → 12 h.
+export function retryDelayMs(failStreak: number): number {
+  if (failStreak >= 10) return 12 * 3600_000;
+  if (failStreak >= 5) return 3 * 3600_000;
+  if (failStreak >= 2) return 3600_000;
+  return 15 * 60_000;
+}
+
+export function retryLabel(failStreak: number): string {
+  const ms = retryDelayMs(failStreak);
+  return ms >= 3600_000 ? `cada ${Math.round(ms / 3600_000)} h` : `cada ${Math.round(ms / 60_000)} min`;
+}
+
 
 
 // Día natural (AAAA-MM-DD) en la zona horaria española.
@@ -42,12 +52,13 @@ interface StatusRow {
   etag: string | null;
   lastModified: string | null;
   fetchedAt: number;
+  failStreak: number;
 }
 
 async function readStatus(sourceId: string): Promise<StatusRow | null> {
   const { data } = await supabaseAdmin
     .from("feed_sources_status")
-    .select("ok, count, strategy, error, etag, last_modified, fetched_at")
+    .select("ok, count, strategy, error, etag, last_modified, fetched_at, fail_streak")
     .eq("source_id", sourceId)
     .maybeSingle();
   if (!data) return null;
@@ -60,8 +71,10 @@ async function readStatus(sourceId: string): Promise<StatusRow | null> {
     etag: (row["etag"] as string | null) ?? null,
     lastModified: (row["last_modified"] as string | null) ?? null,
     fetchedAt: new Date(String(row["fetched_at"])).getTime(),
+    failStreak: Number(row["fail_streak"] ?? 0),
   };
 }
+
 
 // Descarga un feed y guarda sus artículos en la tabla interna.
 export async function ingestSource(sourceId: string, force = false): Promise<IngestResult> {
@@ -89,12 +102,11 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
     };
   }
 
-  // Espera tras un fallo: no se insiste sobre un medio que acaba de rechazar
-  // la petición (sobre todo si devolvió 429).
+  // Espera tras un fallo: crece con los fallos consecutivos (15 min → 12 h).
   if (!force && prev && !prev.ok) {
-    const was429 = /\b429\b/.test(prev.error ?? "");
-    const wait = was429 ? RETRY_AFTER_429_MS : RETRY_AFTER_FAIL_MS;
+    const wait = retryDelayMs(prev.failStreak);
     if (age <= wait) {
+
       return {
         sourceId,
         ok: false,
@@ -179,6 +191,9 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
     fetchedAt: Date.now(),
   };
 
+  // Contador de fallos consecutivos: se reinicia a 0 en cuanto la fuente se recupera.
+  const failStreak = status.ok ? 0 : (prev?.failStreak ?? 0) + 1;
+
   await supabaseAdmin.from("feed_sources_status").upsert(
     {
       source_id: sourceId,
@@ -189,9 +204,12 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
       etag: result.etag ?? prev?.etag ?? null,
       last_modified: result.lastModified ?? prev?.lastModified ?? null,
       fetched_at: new Date(status.fetchedAt).toISOString(),
+      fail_streak: failStreak,
+      next_retry_at: new Date(status.fetchedAt + retryDelayMs(failStreak)).toISOString(),
     },
     { onConflict: "source_id" },
   );
+
 
   return status;
 }

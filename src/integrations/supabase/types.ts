@@ -88,8 +88,10 @@ export type Database = {
           count: number
           error: string | null
           etag: string | null
+          fail_streak: number
           fetched_at: string
           last_modified: string | null
+          next_retry_at: string | null
           ok: boolean
           source_id: string
           strategy: string | null
@@ -98,8 +100,10 @@ export type Database = {
           count?: number
           error?: string | null
           etag?: string | null
+          fail_streak?: number
           fetched_at?: string
           last_modified?: string | null
+          next_retry_at?: string | null
           ok?: boolean
           source_id: string
           strategy?: string | null
@@ -108,8 +112,10 @@ export type Database = {
           count?: number
           error?: string | null
           etag?: string | null
+          fail_streak?: number
           fetched_at?: string
           last_modified?: string | null
+          next_retry_at?: string | null
           ok?: boolean
           source_id?: string
           strategy?: string | null
