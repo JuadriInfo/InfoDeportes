@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, XCircle, RefreshCw, LogOut, Lock } from "lucide-react";
+import { CheckCircle2, XCircle, RefreshCw, LogOut, Lock, Wrench } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { secretAdminData, secretAdminRecheck } from "@/lib/secret-admin.functions";
+import {
+  secretAdminData,
+  secretAdminRecheck,
+  secretAdminRepairAll,
+} from "@/lib/secret-admin.functions";
 
 // Frase secreta que abre la pantalla de bloqueo desde el buscador.
 export const SECRET_PHRASE = "Juadri_Info_Filtro_2026_Admin";
@@ -18,6 +22,9 @@ interface StatusRow {
   ok: boolean;
   count: number;
   error: string | null;
+  code: number | null;
+  strategy: string | null;
+  feed: string | null;
   fetchedAt: number | null;
 }
 interface SubmissionRow {
@@ -38,6 +45,7 @@ interface Payload {
 export function SecretAdmin({ onExit }: { onExit: () => void }) {
   const load = useServerFn(secretAdminData);
   const recheck = useServerFn(secretAdminRecheck);
+  const repairAll = useServerFn(secretAdminRepairAll);
 
   const [pass, setPass] = useState("");
   const [unlocked, setUnlocked] = useState(false);
@@ -47,6 +55,9 @@ export function SecretAdmin({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<"status" | "urls">("status");
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [repairing, setRepairing] = useState(false);
+  const [repairInfo, setRepairInfo] = useState("");
+  const [attempt, setAttempt] = useState<Record<string, string>>({});
 
   const unlock = async () => {
     setLoading(true);
@@ -164,35 +175,82 @@ export function SecretAdmin({ onExit }: { onExit: () => void }) {
 
         {tab === "status" ? (
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Input
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filtrar"
-                className="h-10 w-48 rounded-2xl"
+                className="h-10 w-40 rounded-2xl"
               />
               <span className="text-xs text-muted-foreground">
                 {failing} con problemas de {statuses.length}
               </span>
+              <button
+                disabled={repairing || failing === 0}
+                onClick={async () => {
+                  setRepairing(true);
+                  setRepairInfo("Reparando…");
+                  try {
+                    const res = (await repairAll({ data: { pass } })) as {
+                      ok: boolean;
+                      results: { ok: boolean }[];
+                    };
+                    const fixed = (res.results ?? []).filter((x) => x.ok).length;
+                    setRepairInfo(`${fixed} de ${res.results?.length ?? 0} recuperadas`);
+                    await refresh();
+                  } catch {
+                    setRepairInfo("No se pudo completar la reparación");
+                  } finally {
+                    setRepairing(false);
+                  }
+                }}
+                className="ml-auto inline-flex items-center gap-1.5 rounded-2xl border border-border bg-card px-3 py-2 text-xs font-bold disabled:opacity-50"
+              >
+                <Wrench className={"h-4 w-4 " + (repairing ? "animate-pulse" : "")} />
+                Reparar fallos
+              </button>
+              {repairInfo && (
+                <span className="w-full text-[11px] text-muted-foreground">{repairInfo}</span>
+              )}
             </div>
             <ul className="space-y-2">
               {statuses.map((r) => (
                 <li
                   key={`${r.kind}-${r.id}`}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3"
+                  className="flex items-start gap-3 rounded-2xl border border-border bg-card p-3"
                 >
                   {r.ok ? (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-accent-brand" />
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-accent-brand" />
                   ) : (
-                    <XCircle className="h-5 w-5 shrink-0 text-destructive" />
+                    <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{r.name}</p>
                     <p className="truncate text-[11px] text-muted-foreground">
                       {r.kind === "podcast" ? "Podcast" : "Periódico"} · {r.category} ·{" "}
                       {r.ok ? "Funciona correctamente" : "Con fallos"} · {r.count} elementos
-                      {r.error ? ` · ${r.error}` : ""}
                     </p>
+                    {!r.ok && (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer list-none text-[11px] font-semibold text-destructive">
+                          {r.code ? `Error ${r.code}` : "Detalle técnico"}
+                          {attempt[`${r.kind}-${r.id}`]
+                            ? ` · ${attempt[`${r.kind}-${r.id}`]}`
+                            : ""}
+                        </summary>
+                        <div className="mt-1 space-y-0.5 break-all rounded-xl bg-muted/60 p-2 font-mono text-[10px] leading-relaxed text-muted-foreground">
+                          <p>id: {r.id}</p>
+                          <p>mensaje: {r.error ?? "sin mensaje"}</p>
+                          {r.code !== null && <p>código: {r.code}</p>}
+                          <p>vía: {r.strategy ?? "—"}</p>
+                          {r.feed && <p>feed: {r.feed}</p>}
+                          <p>
+                            última comprobación:{" "}
+                            {r.fetchedAt ? new Date(r.fetchedAt).toLocaleString("es-ES") : "nunca"}
+                          </p>
+                        </div>
+                      </details>
+                    )}
                   </div>
                   <button
                     aria-label="Reintentar"
@@ -200,7 +258,15 @@ export function SecretAdmin({ onExit }: { onExit: () => void }) {
                     onClick={async () => {
                       setBusy(r.id);
                       try {
-                        await recheck({ data: { pass, kind: r.kind, id: r.id } });
+                        const res = (await recheck({
+                          data: { pass, kind: r.kind, id: r.id },
+                        })) as { ok: boolean; attempts?: number };
+                        setAttempt((prev) => ({
+                          ...prev,
+                          [`${r.kind}-${r.id}`]: res.ok
+                            ? "recuperada"
+                            : `${res.attempts ?? 1} intentos`,
+                        }));
                         await refresh();
                       } finally {
                         setBusy(null);
