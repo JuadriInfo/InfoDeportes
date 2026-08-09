@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, XCircle, RefreshCw, LogOut, Lock } from "lucide-react";
+import { CheckCircle2, XCircle, RefreshCw, LogOut, Lock, Wrench } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { secretAdminData, secretAdminRecheck } from "@/lib/secret-admin.functions";
+import {
+  secretAdminData,
+  secretAdminRecheck,
+  secretAdminRepairAll,
+} from "@/lib/secret-admin.functions";
 
 // Frase secreta que abre la pantalla de bloqueo desde el buscador.
 export const SECRET_PHRASE = "Juadri_Info_Filtro_2026_Admin";
@@ -18,6 +22,9 @@ interface StatusRow {
   ok: boolean;
   count: number;
   error: string | null;
+  code: number | null;
+  strategy: string | null;
+  feed: string | null;
   fetchedAt: number | null;
 }
 interface SubmissionRow {
