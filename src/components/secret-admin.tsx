@@ -26,6 +26,9 @@ interface StatusRow {
   strategy: string | null;
   feed: string | null;
   fetchedAt: number | null;
+  failStreak: number;
+  retryEvery: string;
+  nextRetryAt: number | null;
 }
 interface SubmissionRow {
   name: string;
