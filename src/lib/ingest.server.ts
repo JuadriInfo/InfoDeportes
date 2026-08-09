@@ -52,12 +52,13 @@ interface StatusRow {
   etag: string | null;
   lastModified: string | null;
   fetchedAt: number;
+  failStreak: number;
 }
 
 async function readStatus(sourceId: string): Promise<StatusRow | null> {
   const { data } = await supabaseAdmin
     .from("feed_sources_status")
-    .select("ok, count, strategy, error, etag, last_modified, fetched_at")
+    .select("ok, count, strategy, error, etag, last_modified, fetched_at, fail_streak")
     .eq("source_id", sourceId)
     .maybeSingle();
   if (!data) return null;
@@ -70,8 +71,10 @@ async function readStatus(sourceId: string): Promise<StatusRow | null> {
     etag: (row["etag"] as string | null) ?? null,
     lastModified: (row["last_modified"] as string | null) ?? null,
     fetchedAt: new Date(String(row["fetched_at"])).getTime(),
+    failStreak: Number(row["fail_streak"] ?? 0),
   };
 }
+
 
 // Descarga un feed y guarda sus artículos en la tabla interna.
 export async function ingestSource(sourceId: string, force = false): Promise<IngestResult> {
