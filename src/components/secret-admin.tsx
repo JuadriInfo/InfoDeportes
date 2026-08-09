@@ -245,12 +245,21 @@ export function SecretAdmin({ onExit }: { onExit: () => void }) {
                           <p>id: {r.id}</p>
                           <p>mensaje: {r.error ?? "sin mensaje"}</p>
                           {r.code !== null && <p>código: {r.code}</p>}
+                          <p>fallos consecutivos: {r.failStreak}</p>
+                          <p>reintento actual: {r.retryEvery}</p>
+                          <p>
+                            próximo reintento:{" "}
+                            {r.nextRetryAt
+                              ? new Date(r.nextRetryAt).toLocaleString("es-ES")
+                              : "—"}
+                          </p>
                           <p>vía: {r.strategy ?? "—"}</p>
                           {r.feed && <p>feed: {r.feed}</p>}
                           <p>
-                            última comprobación:{" "}
+                            último intento:{" "}
                             {r.fetchedAt ? new Date(r.fetchedAt).toLocaleString("es-ES") : "nunca"}
                           </p>
+
                         </div>
                       </details>
                     )}
