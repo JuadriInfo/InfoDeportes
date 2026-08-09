@@ -191,6 +191,9 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
     fetchedAt: Date.now(),
   };
 
+  // Contador de fallos consecutivos: se reinicia a 0 en cuanto la fuente se recupera.
+  const failStreak = status.ok ? 0 : (prev?.failStreak ?? 0) + 1;
+
   await supabaseAdmin.from("feed_sources_status").upsert(
     {
       source_id: sourceId,
@@ -201,9 +204,12 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
       etag: result.etag ?? prev?.etag ?? null,
       last_modified: result.lastModified ?? prev?.lastModified ?? null,
       fetched_at: new Date(status.fetchedAt).toISOString(),
+      fail_streak: failStreak,
+      next_retry_at: new Date(status.fetchedAt + retryDelayMs(failStreak)).toISOString(),
     },
     { onConflict: "source_id" },
   );
+
 
   return status;
 }
