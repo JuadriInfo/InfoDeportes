@@ -428,7 +428,9 @@ const GLOBAL_GAP_MS = 2000;
 let globalQueue: Promise<void> = Promise.resolve();
 
 function globalGate(): Promise<void> {
-  const next = globalQueue.then(() => sleep(GLOBAL_GAP_MS));
+  const next: Promise<void> = globalQueue.then(async () => {
+    await sleep(GLOBAL_GAP_MS);
+  });
   globalQueue = next.catch(() => {});
   return next;
 }
