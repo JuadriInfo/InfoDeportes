@@ -26,3 +26,13 @@ export const secretAdminRecheck = createServerFn({ method: "POST" })
     if (!checkPass(data.pass)) return { ok: false as const, error: "No autorizado" };
     return recheckOne(data.kind, data.id);
   });
+
+// Reparación automática de todas las fuentes en rojo.
+export const secretAdminRepairAll = createServerFn({ method: "POST" })
+  .inputValidator((data) => z.object({ pass: z.string().max(40) }).parse(data))
+  .handler(async ({ data }) => {
+    const { checkPass, repairAllFailing } = await import("./secret-admin.server");
+    if (!checkPass(data.pass)) return { ok: false as const, results: [] };
+    const results = await repairAllFailing();
+    return { ok: true as const, results };
+  });
