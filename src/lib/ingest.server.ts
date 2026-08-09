@@ -17,10 +17,20 @@ const FRESH_MS = 20 * 60 * 1000;
 // Medios que bloquean con HTTP 429 (Público, AP, AFP, Kyodo, France 24…):
 // se refrescan mucho más despacio y entre medias se sirve la copia guardada.
 const FRESH_SLOW_MS = 45 * 60 * 1000;
-// Tras un intento fallido no se reintenta enseguida (espera creciente). Si el
-// medio respondió 429, la espera es mucho mayor.
-const RETRY_AFTER_FAIL_MS = 20 * 60 * 1000;
-const RETRY_AFTER_429_MS = 60 * 60 * 1000;
+// Reintentos inteligentes: la espera crece con los fallos consecutivos.
+// 0-1 fallos → 15 min · 2-4 → 1 h · 5-9 → 3 h · 10 o más → 12 h.
+export function retryDelayMs(failStreak: number): number {
+  if (failStreak >= 10) return 12 * 3600_000;
+  if (failStreak >= 5) return 3 * 3600_000;
+  if (failStreak >= 2) return 3600_000;
+  return 15 * 60_000;
+}
+
+export function retryLabel(failStreak: number): string {
+  const ms = retryDelayMs(failStreak);
+  return ms >= 3600_000 ? `cada ${Math.round(ms / 3600_000)} h` : `cada ${Math.round(ms / 60_000)} min`;
+}
+
 
 
 // Día natural (AAAA-MM-DD) en la zona horaria española.
