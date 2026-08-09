@@ -102,12 +102,11 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
     };
   }
 
-  // Espera tras un fallo: no se insiste sobre un medio que acaba de rechazar
-  // la petición (sobre todo si devolvió 429).
+  // Espera tras un fallo: crece con los fallos consecutivos (15 min → 12 h).
   if (!force && prev && !prev.ok) {
-    const was429 = /\b429\b/.test(prev.error ?? "");
-    const wait = was429 ? RETRY_AFTER_429_MS : RETRY_AFTER_FAIL_MS;
+    const wait = retryDelayMs(prev.failStreak);
     if (age <= wait) {
+
       return {
         sourceId,
         ok: false,
