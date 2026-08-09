@@ -2,7 +2,8 @@ export type Category =
   | "Nacionales"
   | "Internacionales"
   | "Agencias"
-  | "Verificación";
+  | "Verificación"
+  | "Deportes";
 
 /** Categorías que se muestran en la configuración de Periódicos. */
 export const CATEGORIES: Category[] = [
@@ -10,6 +11,7 @@ export const CATEGORIES: Category[] = [
   "Internacionales",
   "Agencias",
   "Verificación",
+  "Deportes",
 ];
 
 
@@ -76,6 +78,10 @@ export const SOURCES: Source[] = [
   { id: "maldita", name: "Maldita.es", category: "Verificación", feed: "https://maldita.es/feed", site: "https://maldita.es" },
   { id: "newtral", name: "Newtral", category: "Verificación", feed: "https://www.newtral.es/feed/", site: "https://www.newtral.es" },
   { id: "efeverifica", name: "EFE Verifica", category: "Verificación", feed: "https://verifica.efe.com/feed/", site: "https://verifica.efe.com" },
+
+  // Deportes
+  { id: "marca", name: "Marca", category: "Deportes", feed: "https://e00-marca.uecdn.es/rss/portada.xml", site: "https://www.marca.com" },
+  { id: "as", name: "AS", category: "Deportes", feed: "https://feeds.as.com/mrss-s/pages/as/site/as.com/portada/", site: "https://as.com" },
 ];
 
 /** Fuentes de máxima prioridad para alertas críticas. */
