@@ -421,6 +421,20 @@ export function isCoolingDown(url: string): boolean {
   return (cooldownUntil.get(hostOf(url)) ?? 0) > Date.now();
 }
 
+// Separación mínima entre CUALQUIER par de peticiones externas (globalmente),
+// no sólo por dominio: 2 s. Se encadenan en cola para que las descargas en
+// paralelo también queden espaciadas.
+const GLOBAL_GAP_MS = 2000;
+let globalQueue: Promise<void> = Promise.resolve();
+
+function globalGate(): Promise<void> {
+  const next: Promise<void> = globalQueue.then(async () => {
+    await sleep(GLOBAL_GAP_MS);
+  });
+  globalQueue = next.catch(() => {});
+  return next;
+}
+
 async function throttle(url: string): Promise<void> {
   const host = hostOf(url);
   const gap = gapFor(host);
@@ -429,24 +443,40 @@ async function throttle(url: string): Promise<void> {
   const wait = last + gap - now;
   lastHitByHost.set(host, Math.max(now, last + gap));
   if (wait > 0) await sleep(wait);
+  // Retraso global de 2 s entre peticiones a fuentes externas.
+  await globalGate();
 }
 
 // Reintentos con espera exponencial (2s → 4s → 8s) ante fallos temporales.
-// Ante un 429 NO se insiste sobre el mismo servidor: se marca en cuarentena y
-// se devuelve la respuesta para que el llamante pase a la vía alternativa
-// (proxy) o sirva la copia guardada. Insistir era lo que agravaba el bloqueo.
+// Ante un 429 se espera 5 s y se reintenta UNA sola vez; si vuelve a fallar,
+// el host queda en cuarentena y se devuelve la respuesta para que el llamante
+// use la vía alternativa (proxy) o sirva la copia guardada.
+const RETRY_429_DELAY_MS = 5000;
+
 export async function fetchWithBackoff(
   url: string,
   init: RequestInit,
   attempts = 3,
 ): Promise<Response> {
   let lastErr: unknown = null;
+  let retried429 = false;
   for (let i = 0; i < attempts; i++) {
     if (i > 0) await sleep(2000 * 2 ** (i - 1));
     await throttle(url);
     try {
       const res = await fetch(url, init);
       if (res.status === 429) {
+        if (!retried429) {
+          retried429 = true;
+          console.warn(`[InfoFiltro] HTTP 429 en ${hostOf(url)} → reintento en 5 s`);
+          await sleep(RETRY_429_DELAY_MS);
+          await throttle(url);
+          const retry = await fetch(url, init);
+          if (retry.status !== 429) {
+            if (retry.status >= 500 && i < attempts - 1) continue;
+            return retry;
+          }
+        }
         const retryAfter = Number(res.headers.get("retry-after"));
         const penalty =
           Number.isFinite(retryAfter) && retryAfter > 0
@@ -465,6 +495,7 @@ export async function fetchWithBackoff(
   }
   throw lastErr ?? new Error("Sin respuesta");
 }
+
 
 
 function looksLikeFeed(body: string): boolean {
