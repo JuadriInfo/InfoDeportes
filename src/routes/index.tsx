@@ -309,7 +309,15 @@ function InfoFiltro() {
               Ir a podcast
             </Link>
             <button
-              onClick={() => setHighlights((v) => !v)}
+              onClick={() => {
+                setHighlights((v) => !v);
+                // Al alternar entre destacados y listado general se reinicia la vista arriba.
+                try {
+                  sessionStorage.setItem("infofiltro.scroll.news", "0");
+                } catch {}
+                window.scrollTo({ top: 0, behavior: "auto" });
+                requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
+              }}
               aria-pressed={highlights}
               className={`flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold transition-colors ${
                 highlights
