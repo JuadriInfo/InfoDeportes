@@ -13,6 +13,7 @@ import {
   Search,
   ArrowUp,
   Headphones,
+  Star,
 } from "lucide-react";
 
 import {
@@ -29,6 +30,8 @@ import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "sonner";
+
 import { rememberSection } from "@/lib/section";
 import { useAppSettings } from "@/lib/settings";
 import { useScrollMemory } from "@/lib/scroll-memory";
@@ -74,12 +77,15 @@ export const Route = createFileRoute("/podcasts")({
 });
 
 const PODCAST_KEY = "infofiltro.podcasts.v1";
+const FAVORITES_KEY = "infofiltro.podcasts.favorites.v1";
 
 function PodcastsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
   const [query, setQuery] = useState("");
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [favOnly, setFavOnly] = useState(false);
   const [detail, setDetail] = useState<
     { id: string; name: string; feedUrl?: string; openList?: boolean } | null
   >(null);
@@ -116,6 +122,12 @@ function PodcastsPage() {
     setCustom(loadCustom(CUSTOM_PODCAST_KEY));
     setCustomReady(true);
     try {
+      const favRaw = localStorage.getItem(FAVORITES_KEY);
+      const favParsed = favRaw ? JSON.parse(favRaw) : [];
+      if (Array.isArray(favParsed))
+        setFavorites(new Set(favParsed.filter((x: unknown) => typeof x === "string")));
+    } catch {}
+    try {
       const raw = localStorage.getItem(PODCAST_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -136,6 +148,13 @@ function PodcastsPage() {
       localStorage.setItem(PODCAST_KEY, JSON.stringify([...selected]));
     } catch {}
   }, [selected, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+    } catch {}
+  }, [favorites, ready]);
 
   useEffect(() => {
     if (!customReady) return;
@@ -223,6 +242,12 @@ function PodcastsPage() {
   const episodes = useMemo(() => {
     // Sólo programas marcados ahora mismo (incluida la copia sin conexión).
     const pool = allEpisodes.filter((ep) => selected.has(ep.podcastId));
+    // Favoritos: sólo los programas marcados con estrella, en orden cronológico.
+    if (favOnly) {
+      return pool
+        .filter((ep) => favorites.has(ep.podcastId))
+        .sort((a, b) => b.publishedAt - a.publishedAt);
+    }
     const needle = query.trim().toLowerCase();
     if (needle) {
       return pool.filter((ep) => {
@@ -236,13 +261,13 @@ function PodcastsPage() {
     const recent = pool.filter((ep) => ep.publishedAt >= cutoff);
     // Si ningún programa ha publicado hoy, se muestran los últimos disponibles.
     return recent.length > 0 ? recent : pool.slice(0, 12);
-  }, [allEpisodes, query, customName, selected]);
+  }, [allEpisodes, query, customName, selected, favOnly, favorites]);
 
   // Renderizado progresivo: aunque haya cientos de episodios seleccionados,
   // sólo se pintan los primeros y el resto se añade al desplazarse.
   const PAGE = 25;
   const [visible, setVisible] = useState(PAGE);
-  useEffect(() => setVisible(PAGE), [query, ids.length, customFeeds.length]);
+  useEffect(() => setVisible(PAGE), [query, ids.length, customFeeds.length, favOnly]);
   const shown = useMemo(() => episodes.slice(0, visible), [episodes, visible]);
 
 
@@ -306,9 +331,28 @@ function PodcastsPage() {
               Ir a periódico
             </Link>
             <button
+              onClick={() => {
+                setFavOnly((v) => !v);
+                try {
+                  sessionStorage.setItem("infofiltro.scroll.podcasts", "0");
+                } catch {}
+                window.scrollTo({ top: 0, behavior: "auto" });
+                requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
+              }}
+              aria-pressed={favOnly}
+              className={`ml-auto flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold transition-colors ${
+                favOnly
+                  ? "border-[var(--star)] bg-[var(--star)] text-background"
+                  : "border-border bg-card text-foreground hover:border-accent-brand/40"
+              }`}
+            >
+              <Star className={`h-3.5 w-3.5 ${favOnly ? "fill-current" : ""}`} />
+              Favoritos
+            </button>
+            <button
               onClick={() => setShowConfig(true)}
               aria-label="Filtros"
-              className="ml-auto flex h-8 shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground hover:border-accent-brand/40"
+              className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground hover:border-accent-brand/40"
             >
               <Settings2 className="h-3.5 w-3.5" />
               Filtros
@@ -342,9 +386,11 @@ function PodcastsPage() {
             </ul>
           ) : episodes.length === 0 ? (
             <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-              {query
-                ? "Sin resultados para tu búsqueda."
-                : "No se pudieron cargar los episodios. Inténtalo de nuevo en unos minutos."}
+              {favOnly
+                ? "Aún no has marcado ningún programa como favorito. Pulsa la estrella de una tarjeta."
+                : query
+                  ? "Sin resultados para tu búsqueda."
+                  : "No se pudieron cargar los episodios. Inténtalo de nuevo en unos minutos."}
             </div>
           ) : (
             <ul className="space-y-3">
@@ -354,6 +400,21 @@ function PodcastsPage() {
                   episode={ep}
                   sourceName={nameOf(ep.podcastId)}
                   active={playing?.id === ep.id}
+                  favorite={favorites.has(ep.podcastId)}
+                  onToggleFavorite={() => {
+                    const name = nameOf(ep.podcastId);
+                    setFavorites((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(ep.podcastId)) {
+                        next.delete(ep.podcastId);
+                        toast(`Has quitado ${name} de favoritos`);
+                      } else {
+                        next.add(ep.podcastId);
+                        toast(`Has seleccionado ${name} como favorito`);
+                      }
+                      return next;
+                    });
+                  }}
                   onPlay={() => {
                     // No se reinicia si ya está sonando: el reproductor conserva
                     // la posición exacta al pausar y reanudar.
@@ -421,11 +482,15 @@ function EpisodeCard({
   sourceName,
   active,
   onPlay,
+  favorite,
+  onToggleFavorite,
 }: {
   episode: Episode;
   sourceName: string;
   active: boolean;
   onPlay: () => void;
+  favorite: boolean;
+  onToggleFavorite: () => void;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const duration = formatDuration(episode.duration);
@@ -474,12 +539,30 @@ function EpisodeCard({
               {episode.description}
             </p>
           )}
-          <button
-            onClick={onPlay}
-            className="mt-2 inline-flex items-center rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
-          >
-            {active ? "En reproducción" : "Escuchar"}
-          </button>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button
+              onClick={onPlay}
+              className="inline-flex items-center rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-accent-brand-foreground hover:opacity-90"
+            >
+              {active ? "En reproducción" : "Escuchar"}
+            </button>
+            <button
+              onClick={onToggleFavorite}
+              aria-pressed={favorite}
+              aria-label={favorite ? "Quitar de favoritos" : "Marcar como favorito"}
+              className="rounded-full p-1.5 transition-colors hover:bg-muted"
+            >
+              <Star
+                className={
+                  "h-5 w-5 " +
+                  (favorite
+                    ? "fill-[var(--star)] text-[var(--star)]"
+                    : "fill-none text-foreground/70")
+                }
+                strokeWidth={2}
+              />
+            </button>
+          </div>
 
         </div>
       </div>
