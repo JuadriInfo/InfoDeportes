@@ -30,7 +30,6 @@ import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { toast } from "sonner";
 
 import { rememberSection } from "@/lib/section";
 import { useAppSettings } from "@/lib/settings";
@@ -242,11 +241,15 @@ function PodcastsPage() {
   const episodes = useMemo(() => {
     // Sólo programas marcados ahora mismo (incluida la copia sin conexión).
     const pool = allEpisodes.filter((ep) => selected.has(ep.podcastId));
-    // Favoritos: sólo los programas marcados con estrella, en orden cronológico.
+    // Favoritos: sólo el último episodio publicado de cada programa marcado.
     if (favOnly) {
-      return pool
-        .filter((ep) => favorites.has(ep.podcastId))
-        .sort((a, b) => b.publishedAt - a.publishedAt);
+      const latest = new Map<string, (typeof pool)[number]>();
+      for (const ep of pool) {
+        if (!favorites.has(ep.podcastId)) continue;
+        const prev = latest.get(ep.podcastId);
+        if (!prev || ep.publishedAt > prev.publishedAt) latest.set(ep.podcastId, ep);
+      }
+      return [...latest.values()].sort((a, b) => b.publishedAt - a.publishedAt);
     }
     const needle = query.trim().toLowerCase();
     if (needle) {
@@ -402,16 +405,10 @@ function PodcastsPage() {
                   active={playing?.id === ep.id}
                   favorite={favorites.has(ep.podcastId)}
                   onToggleFavorite={() => {
-                    const name = nameOf(ep.podcastId);
                     setFavorites((prev) => {
                       const next = new Set(prev);
-                      if (next.has(ep.podcastId)) {
-                        next.delete(ep.podcastId);
-                        toast(`Has quitado ${name} de favoritos`);
-                      } else {
-                        next.add(ep.podcastId);
-                        toast(`Has seleccionado ${name} como favorito`);
-                      }
+                      if (next.has(ep.podcastId)) next.delete(ep.podcastId);
+                      else next.add(ep.podcastId);
                       return next;
                     });
                   }}
