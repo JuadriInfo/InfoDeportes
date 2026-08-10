@@ -1,0 +1,58 @@
+import type { Article } from "./news";
+
+// Destacados: agrupa noticias que hablan de lo mismo en distintos periódicos y
+// las ordena por consenso informativo (cuántos medios seleccionados la cubren).
+
+const STOPWORDS = new Set([
+  "de","la","el","los","las","un","una","unos","unas","y","o","que","en","a","al","del",
+  "por","para","con","sin","sobre","tras","entre","su","sus","se","lo","le","les","es",
+  "son","ser","fue","han","ha","he","hay","como","más","mas","pero","ya","no","si","este",
+  "esta","estos","estas","ese","esa","the","of","to","in","and","for","on","at","from",
+]);
+
+function tokens(title: string): Set<string> {
+  return new Set(
+    title
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9ñ\s]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length > 3 && !STOPWORDS.has(w)),
+  );
+}
+
+function similarity(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared++;
+  return shared / Math.min(a.size, b.size);
+}
+
+export interface Highlight {
+  article: Article;
+  /** Número de periódicos distintos que publican la misma noticia. */
+  sources: number;
+}
+
+export function rankByConsensus(articles: Article[]): Highlight[] {
+  const items = articles.map((a) => ({ a, t: tokens(a.title) }));
+  const clusters: Array<{ lead: Article; toks: Set<string>; sources: Set<string> }> = [];
+
+  for (const it of items) {
+    const found = clusters.find((c) => similarity(c.toks, it.t) >= 0.5);
+    if (found) {
+      found.sources.add(it.a.sourceId);
+      if (it.a.publishedAt > found.lead.publishedAt) found.lead = it.a;
+    } else {
+      clusters.push({ lead: it.a, toks: it.t, sources: new Set([it.a.sourceId]) });
+    }
+  }
+
+  return clusters
+    .map((c) => ({ article: c.lead, sources: c.sources.size }))
+    .sort(
+      (x, y) =>
+        y.sources - x.sources || y.article.publishedAt - x.article.publishedAt,
+    );
+}
