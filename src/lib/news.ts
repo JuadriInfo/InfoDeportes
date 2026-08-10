@@ -80,7 +80,7 @@ export const SOURCES: Source[] = [
   { id: "efeverifica", name: "EFE Verifica", category: "Verificación", feed: "https://verifica.efe.com/feed/", site: "https://verifica.efe.com" },
 
   // Deportes
-  { id: "marca", name: "Marca", category: "Deportes", feed: "https://e00-marca.uecdn.es/rss/portada.xml", site: "https://www.marca.com" },
+  { id: "marca", name: "Marca", category: "Deportes", feed: "https://www.marca.com/rss/portada.xml", site: "https://www.marca.com" },
   { id: "as", name: "AS", category: "Deportes", feed: "https://feeds.as.com/mrss-s/pages/as/site/as.com/portada/", site: "https://as.com" },
 ];
 
