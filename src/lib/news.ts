@@ -70,7 +70,7 @@ export const SOURCES: Source[] = [
   { id: "kyodo", name: "Kyodo News", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Akyodonews.net&hl=es&gl=ES&ceid=ES%3Aes", site: "https://english.kyodonews.net" },
   { id: "yonhap", name: "Yonhap News Agency", category: "Agencias", feed: "https://sp.yna.co.kr/RSS/news.xml", site: "https://sp.yna.co.kr" },
   { id: "agenciabrasil", name: "Agencia Brasil", category: "Agencias", feed: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", site: "https://agenciabrasil.ebc.com.br", lang: "pt" },
-  { id: "reuters", name: "Reuters", category: "Agencias", feed: "https://feeds.reuters.com/reuters/topNews", site: "https://www.reuters.com", lang: "en" },
+  { id: "reuters", name: "Reuters", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Areuters.com+when%3A1d&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.reuters.com", lang: "en", todayOnly: true },
   { id: "efe", name: "Agencia EFE", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Aefe.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://efe.com" },
 
 
@@ -80,7 +80,7 @@ export const SOURCES: Source[] = [
   { id: "efeverifica", name: "EFE Verifica", category: "Verificación", feed: "https://verifica.efe.com/feed/", site: "https://verifica.efe.com" },
 
   // Deportes
-  { id: "marca", name: "Marca", category: "Deportes", feed: "https://e00-marca.uecdn.es/rss/portada.xml", site: "https://www.marca.com" },
+  { id: "marca", name: "Marca", category: "Deportes", feed: "https://www.marca.com/rss/portada.xml", site: "https://www.marca.com" },
   { id: "as", name: "AS", category: "Deportes", feed: "https://feeds.as.com/mrss-s/pages/as/site/as.com/portada/", site: "https://as.com" },
 ];
 

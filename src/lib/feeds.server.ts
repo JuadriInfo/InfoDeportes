@@ -342,11 +342,20 @@ export function browserHeaders(): Record<string, string> {
   };
 }
 
+// Agencias internacionales: sus cortafuegos rechazan cualquier petición que no
+// parezca un navegador real, así que reciben cabeceras completas (con referer)
+// también cuando se descargan a través de un proxy.
+export const AGENCY_IDS = new Set(["ap", "reuters", "afp"]);
+
 // Referer del propio medio: varios WAF exigen que la petición parezca venir de
 // la portada del sitio. Sólo se envía en la descarga directa (no en proxies).
-function headersFor(strategy: Strategy, site: string): Record<string, string> {
+function headersFor(
+  strategy: Strategy,
+  site: string,
+  forceBrowser = false,
+): Record<string, string> {
   const base = browserHeaders();
-  if (strategy !== "direct") return base;
+  if (strategy !== "direct" && !forceBrowser) return base;
   let origin = site;
   try {
     origin = new URL(site).origin + "/";
@@ -584,7 +593,7 @@ export async function fetchFeedFrom(
     // Si el host acaba de devolver 429, se salta la vía directa y se usa proxy.
     if (strategy.id === "direct" && isCoolingDown(src.feed) && !force) continue;
     try {
-      const headers: Record<string, string> = headersFor(strategy.id, src.site);
+      const headers: Record<string, string> = headersFor(strategy.id, src.site, AGENCY_IDS.has(sourceId));
       // Petición condicional: si el feed no cambió, el medio responde 304.
       if (strategy.id === "direct" && !force) {
         if (conditional.etag) headers["if-none-match"] = conditional.etag;

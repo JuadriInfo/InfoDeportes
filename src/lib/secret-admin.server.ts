@@ -89,11 +89,11 @@ export async function loadSecretAdminData(): Promise<SecretAdminData> {
       feed,
       fetchedAt,
       failStreak,
-      retryEvery: retryLabel(failStreak),
+      retryEvery: retryLabel(failStreak, kind === "news" ? id : undefined),
       nextRetryAt: nextRaw
         ? new Date(String(nextRaw)).getTime()
         : fetchedAt
-          ? fetchedAt + retryDelayMs(failStreak)
+          ? fetchedAt + retryDelayMs(failStreak, kind === "news" ? id : undefined)
           : null,
     };
   };

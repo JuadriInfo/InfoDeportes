@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Settings2,
@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Share2,
   ArrowUp,
+  Flame,
 } from "lucide-react";
 import {
   SOURCES,
@@ -37,7 +38,8 @@ import { useSelectedOfflineData } from "@/lib/offline";
 import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
-import { BannerSlot } from "@/components/banner-slot";
+import { NativeAdCard, NATIVE_AD_EVERY } from "@/components/native-ad";
+import { rankByConsensus } from "@/lib/highlights";
 
 import { SecretAdmin, SECRET_PHRASE } from "@/components/secret-admin";
 import { useTranslatedArticles } from "@/lib/translate";
@@ -128,6 +130,8 @@ function InfoFiltro() {
   const [showConfig, setShowConfig] = useState(false);
   const [weather, setWeather] = useState<Weather | null>(null);
   const [secret, setSecret] = useState(false);
+  // Destacados: ordena por consenso informativo entre los medios elegidos.
+  const [highlights, setHighlights] = useState(false);
 
   // Memoria de posición al volver de una noticia o de otra sección.
   useScrollMemory("news", ready);
@@ -216,7 +220,7 @@ function InfoFiltro() {
 
   const visibleArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return articles
+    const filtered = articles
       .filter((a) => {
         // Regla estricta: sólo se muestran las fuentes marcadas ahora mismo
         if (!selected.has(a.sourceId)) return false;
@@ -229,7 +233,10 @@ function InfoFiltro() {
       })
       // Mezcla total de medios, orden estricto por fecha real (más reciente primero).
       .sort((a, b) => b.publishedAt - a.publishedAt);
-  }, [articles, activeSource, query, customName, selected]);
+    // Destacados: una entrada por noticia, ordenadas por número de periódicos
+    // seleccionados que la publican (mayor consenso primero).
+    return highlights ? rankByConsensus(filtered).map((h) => h.article) : filtered;
+  }, [articles, activeSource, query, customName, selected, highlights]);
 
 
   const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
@@ -246,23 +253,16 @@ function InfoFiltro() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-4 pb-24">
-        {/* Sticky header */}
-        <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-3 pt-4 backdrop-blur-md">
-          <header className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <AppMenu />
-              <h1 className="pointer-events-none select-none truncate text-3xl font-black tracking-tight [-webkit-touch-callout:none]">
-                <span className="text-foreground">Info</span>
-                <span className="text-accent-brand">Filtro</span>
-              </h1>
-
-            </div>
-            <WeatherWidget weather={weather} />
-          </header>
-
+        {/* Cabecera compacta: máximo espacio libre para el scroll de noticias */}
+        <div className="sticky top-0 z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 pb-2 pt-2 backdrop-blur-md">
           <div className="flex items-center gap-2">
+            <AppMenu />
+            <h1 className="pointer-events-none select-none truncate text-lg font-black tracking-tight [-webkit-touch-callout:none]">
+              <span className="text-foreground">Info</span>
+              <span className="text-accent-brand">Filtro</span>
+            </h1>
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
                 value={query}
@@ -285,42 +285,56 @@ function InfoFiltro() {
                 placeholder=""
                 aria-label="Buscar"
                 enterKeyHint="search"
-                className="h-11 rounded-2xl border-border bg-card pl-9 pr-9 text-sm"
+                className="h-8 rounded-xl border-border bg-card pl-7 pr-7 text-sm"
               />
               {query && (
                 <button
                   onClick={() => setQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-muted"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted"
                   aria-label="Limpiar"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
+            <WeatherWidget weather={weather} />
+          </div>
+
+          <div className="mt-1.5 flex items-center gap-1.5">
             <Link
               to="/podcasts"
               onClick={() => rememberSection("podcasts")}
-              className="flex h-11 shrink-0 items-center rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+              className="flex h-8 shrink-0 items-center rounded-xl border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground hover:border-accent-brand/40"
             >
               Ir a podcast
             </Link>
             <button
-              onClick={() => setShowConfig(true)}
-              aria-label="Seleccionar fuente"
-              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-accent-brand/40"
+              onClick={() => setHighlights((v) => !v)}
+              aria-pressed={highlights}
+              className={`flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold transition-colors ${
+                highlights
+                  ? "border-accent-brand bg-accent-brand text-accent-brand-foreground"
+                  : "border-border bg-card text-foreground hover:border-accent-brand/40"
+              }`}
             >
-              <Settings2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Seleccionar fuente</span>
+              <Flame className="h-3.5 w-3.5" />
+              Destacados
+            </button>
+            <button
+              onClick={() => setShowConfig(true)}
+              aria-label="Filtros"
+              className="ml-auto flex h-8 shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground hover:border-accent-brand/40"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              Filtros
             </button>
           </div>
-
-          <BannerSlot />
         </div>
 
 
 
         {/* Feed */}
-        <div id="feed" className="pt-4">
+        <div id="feed" className="pt-3">
 
         {selected.size === 0 ? (
           <EmptyState onConfigure={() => setShowConfig(true)} />
@@ -334,13 +348,17 @@ function InfoFiltro() {
           </div>
         ) : (
           <ul className="space-y-3">
-            {visibleArticles.map((a) => (
-              <ArticleCard key={a.id} article={a} sourceName={nameOf(a.sourceId)} />
+            {visibleArticles.map((a, i) => (
+              <Fragment key={a.id}>
+                <ArticleCard article={a} sourceName={nameOf(a.sourceId)} />
+                {(i + 1) % NATIVE_AD_EVERY === 0 && <NativeAdCard />}
+              </Fragment>
             ))}
           </ul>
         )}
         </div>
       </div>
+
 
       {showConfig && (
         <ConfigSheet
