@@ -37,7 +37,6 @@ import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { useSelectedOfflineData } from "@/lib/offline";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
-import { BannerSlot } from "@/components/banner-slot";
 import { useAudio } from "@/components/audio-player";
 
 import { CustomSourcesPanel } from "@/components/custom-sources-panel";
