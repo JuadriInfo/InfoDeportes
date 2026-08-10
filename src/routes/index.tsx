@@ -220,7 +220,7 @@ function InfoFiltro() {
 
   const visibleArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return articles
+    const filtered = articles
       .filter((a) => {
         // Regla estricta: sólo se muestran las fuentes marcadas ahora mismo
         if (!selected.has(a.sourceId)) return false;
@@ -233,7 +233,10 @@ function InfoFiltro() {
       })
       // Mezcla total de medios, orden estricto por fecha real (más reciente primero).
       .sort((a, b) => b.publishedAt - a.publishedAt);
-  }, [articles, activeSource, query, customName, selected]);
+    // Destacados: una entrada por noticia, ordenadas por número de periódicos
+    // seleccionados que la publican (mayor consenso primero).
+    return highlights ? rankByConsensus(filtered).map((h) => h.article) : filtered;
+  }, [articles, activeSource, query, customName, selected, highlights]);
 
 
   const goTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
