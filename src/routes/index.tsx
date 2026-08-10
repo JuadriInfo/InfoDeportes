@@ -319,7 +319,7 @@ function InfoFiltro() {
                 requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
               }}
               aria-pressed={highlights}
-              className={`flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold transition-colors ${
+              className={`ml-auto flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold transition-colors ${
                 highlights
                   ? "border-accent-brand bg-accent-brand text-accent-brand-foreground"
                   : "border-border bg-card text-foreground hover:border-accent-brand/40"
@@ -331,7 +331,7 @@ function InfoFiltro() {
             <button
               onClick={() => setShowConfig(true)}
               aria-label="Filtros"
-              className="ml-auto flex h-8 shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground hover:border-accent-brand/40"
+              className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground hover:border-accent-brand/40"
             >
               <Settings2 className="h-3.5 w-3.5" />
               Filtros
