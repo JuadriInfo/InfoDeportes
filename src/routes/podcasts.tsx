@@ -242,11 +242,15 @@ function PodcastsPage() {
   const episodes = useMemo(() => {
     // Sólo programas marcados ahora mismo (incluida la copia sin conexión).
     const pool = allEpisodes.filter((ep) => selected.has(ep.podcastId));
-    // Favoritos: sólo los programas marcados con estrella, en orden cronológico.
+    // Favoritos: sólo el último episodio publicado de cada programa marcado.
     if (favOnly) {
-      return pool
-        .filter((ep) => favorites.has(ep.podcastId))
-        .sort((a, b) => b.publishedAt - a.publishedAt);
+      const latest = new Map<string, (typeof pool)[number]>();
+      for (const ep of pool) {
+        if (!favorites.has(ep.podcastId)) continue;
+        const prev = latest.get(ep.podcastId);
+        if (!prev || ep.publishedAt > prev.publishedAt) latest.set(ep.podcastId, ep);
+      }
+      return [...latest.values()].sort((a, b) => b.publishedAt - a.publishedAt);
     }
     const needle = query.trim().toLowerCase();
     if (needle) {
