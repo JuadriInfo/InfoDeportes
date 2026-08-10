@@ -17,17 +17,24 @@ const FRESH_MS = 20 * 60 * 1000;
 // Medios que bloquean con HTTP 429 (Público, AP, AFP, Kyodo, France 24…):
 // se refrescan mucho más despacio y entre medias se sirve la copia guardada.
 const FRESH_SLOW_MS = 45 * 60 * 1000;
+// Agencias internacionales (AP, Reuters, AFP): sus cortafuegos penalizan las
+// consultas frecuentes, así que arrancan directamente cada 4 h en lugar de 15 min.
+export const SLOW_AGENCY_IDS = new Set(["ap", "reuters", "afp"]);
+const AGENCY_BASE_MS = 4 * 3600_000;
+
 // Reintentos inteligentes: la espera crece con los fallos consecutivos.
 // 0-1 fallos → 15 min · 2-4 → 1 h · 5-9 → 3 h · 10 o más → 12 h.
-export function retryDelayMs(failStreak: number): number {
-  if (failStreak >= 10) return 12 * 3600_000;
-  if (failStreak >= 5) return 3 * 3600_000;
-  if (failStreak >= 2) return 3600_000;
-  return 15 * 60_000;
+export function retryDelayMs(failStreak: number, sourceId?: string): number {
+  const base = sourceId && SLOW_AGENCY_IDS.has(sourceId) ? AGENCY_BASE_MS : 0;
+  let ms = 15 * 60_000;
+  if (failStreak >= 10) ms = 12 * 3600_000;
+  else if (failStreak >= 5) ms = 3 * 3600_000;
+  else if (failStreak >= 2) ms = 3600_000;
+  return Math.min(12 * 3600_000, Math.max(base, ms));
 }
 
-export function retryLabel(failStreak: number): string {
-  const ms = retryDelayMs(failStreak);
+export function retryLabel(failStreak: number, sourceId?: string): string {
+  const ms = retryDelayMs(failStreak, sourceId);
   return ms >= 3600_000 ? `cada ${Math.round(ms / 3600_000)} h` : `cada ${Math.round(ms / 60_000)} min`;
 }
 
