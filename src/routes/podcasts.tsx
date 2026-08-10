@@ -267,7 +267,7 @@ function PodcastsPage() {
   // sólo se pintan los primeros y el resto se añade al desplazarse.
   const PAGE = 25;
   const [visible, setVisible] = useState(PAGE);
-  useEffect(() => setVisible(PAGE), [query, ids.length, customFeeds.length]);
+  useEffect(() => setVisible(PAGE), [query, ids.length, customFeeds.length, favOnly]);
   const shown = useMemo(() => episodes.slice(0, visible), [episodes, visible]);
 
 
