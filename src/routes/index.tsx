@@ -130,6 +130,8 @@ function InfoFiltro() {
   const [showConfig, setShowConfig] = useState(false);
   const [weather, setWeather] = useState<Weather | null>(null);
   const [secret, setSecret] = useState(false);
+  // Destacados: ordena por consenso informativo entre los medios elegidos.
+  const [highlights, setHighlights] = useState(false);
 
   // Memoria de posición al volver de una noticia o de otra sección.
   useScrollMemory("news", ready);
