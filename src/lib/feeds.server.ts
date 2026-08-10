@@ -593,7 +593,7 @@ export async function fetchFeedFrom(
     // Si el host acaba de devolver 429, se salta la vía directa y se usa proxy.
     if (strategy.id === "direct" && isCoolingDown(src.feed) && !force) continue;
     try {
-      const headers: Record<string, string> = headersFor(strategy.id, src.site);
+      const headers: Record<string, string> = headersFor(strategy.id, src.site, AGENCY_IDS.has(sourceId));
       // Petición condicional: si el feed no cambió, el medio responde 304.
       if (strategy.id === "direct" && !force) {
         if (conditional.etag) headers["if-none-match"] = conditional.etag;
