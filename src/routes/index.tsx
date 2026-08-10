@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Search,
   Settings2,
@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Share2,
   ArrowUp,
+  Flame,
 } from "lucide-react";
 import {
   SOURCES,
