@@ -30,7 +30,6 @@ import { timeAgo } from "@/lib/news";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { toast } from "sonner";
 
 import { rememberSection } from "@/lib/section";
 import { useAppSettings } from "@/lib/settings";
@@ -406,16 +405,10 @@ function PodcastsPage() {
                   active={playing?.id === ep.id}
                   favorite={favorites.has(ep.podcastId)}
                   onToggleFavorite={() => {
-                    const name = nameOf(ep.podcastId);
                     setFavorites((prev) => {
                       const next = new Set(prev);
-                      if (next.has(ep.podcastId)) {
-                        next.delete(ep.podcastId);
-                        toast(`Has quitado ${name} de favoritos`);
-                      } else {
-                        next.add(ep.podcastId);
-                        toast(`Has seleccionado ${name} como favorito`);
-                      }
+                      if (next.has(ep.podcastId)) next.delete(ep.podcastId);
+                      else next.add(ep.podcastId);
                       return next;
                     });
                   }}
