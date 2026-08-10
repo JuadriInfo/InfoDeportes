@@ -89,7 +89,11 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
   const prev = await readStatus(sourceId);
   const { isRateLimitProne, isCoolingDown } = await import("./feeds.server");
   const slow = src ? isRateLimitProne(src.feed) : false;
-  const freshMs = slow ? FRESH_SLOW_MS : FRESH_MS;
+  const freshMs = SLOW_AGENCY_IDS.has(sourceId)
+    ? AGENCY_BASE_MS
+    : slow
+      ? FRESH_SLOW_MS
+      : FRESH_MS;
   const coolingDown = src ? isCoolingDown(src.feed) : false;
   const age = prev ? Date.now() - prev.fetchedAt : Infinity;
   // Copia guardada todavía válida (o host en cuarentena tras un 429): se sirve
