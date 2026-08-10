@@ -115,7 +115,7 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
 
   // Espera tras un fallo: crece con los fallos consecutivos (15 min → 12 h).
   if (!force && prev && !prev.ok) {
-    const wait = retryDelayMs(prev.failStreak);
+    const wait = retryDelayMs(prev.failStreak, sourceId);
     if (age <= wait) {
 
       return {
@@ -216,7 +216,7 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
       last_modified: result.lastModified ?? prev?.lastModified ?? null,
       fetched_at: new Date(status.fetchedAt).toISOString(),
       fail_streak: failStreak,
-      next_retry_at: new Date(status.fetchedAt + retryDelayMs(failStreak)).toISOString(),
+      next_retry_at: new Date(status.fetchedAt + retryDelayMs(failStreak, sourceId)).toISOString(),
     },
     { onConflict: "source_id" },
   );
