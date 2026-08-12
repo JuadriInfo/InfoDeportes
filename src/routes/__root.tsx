@@ -7,6 +7,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerOfflineSupport } from "../lib/pwa";
 import { AudioProvider } from "../components/audio-player";
 import { Toaster } from "../components/ui/sonner";
+import { PullToRefresh } from "../components/pull-to-refresh";
 
 function NotFoundComponent() {
   return (
