@@ -7,6 +7,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerOfflineSupport } from "../lib/pwa";
 import { AudioProvider } from "../components/audio-player";
 import { Toaster } from "../components/ui/sonner";
+import { PullToRefresh } from "../components/pull-to-refresh";
 
 function NotFoundComponent() {
   return (
@@ -155,6 +156,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Capa de audio global: el podcast sigue sonando al cambiar de sección. */}
       <AudioProvider>
+        {/* Deslizar hacia abajo para actualizar (imprescindible en el WebView nativo). */}
+        <PullToRefresh />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <Toaster position="top-center" />

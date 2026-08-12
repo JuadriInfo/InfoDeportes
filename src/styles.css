@@ -128,6 +128,9 @@ html.fs-lg { font-size: 18.5px; }
     background-color: var(--color-background);
     color: var(--color-foreground);
     -webkit-tap-highlight-color: transparent;
+    /* Se evita el rebote encadenado, pero NO se usa "none": eso bloquearía
+       el gesto de deslizar hacia abajo para actualizar. */
+    overscroll-behavior-y: contain;
   }
 }
 
