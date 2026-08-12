@@ -155,6 +155,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Capa de audio global: el podcast sigue sonando al cambiar de sección. */}
       <AudioProvider>
+        {/* Deslizar hacia abajo para actualizar (imprescindible en el WebView nativo). */}
+        <PullToRefresh />
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
         <Toaster position="top-center" />
