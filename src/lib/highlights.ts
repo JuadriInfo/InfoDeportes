@@ -35,8 +35,14 @@ export interface Highlight {
   sources: number;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export function rankByConsensus(articles: Article[]): Highlight[] {
-  const items = articles.map((a) => ({ a, t: tokens(a.title) }));
+  // Ventana estricta: sólo lo publicado en las últimas 24 horas.
+  const since = Date.now() - DAY_MS;
+  const recent = articles.filter((a) => a.publishedAt >= since);
+
+  const items = recent.map((a) => ({ a, t: tokens(a.title) }));
   const clusters: Array<{ lead: Article; toks: Set<string>; sources: Set<string> }> = [];
 
   for (const it of items) {
@@ -51,8 +57,11 @@ export function rankByConsensus(articles: Article[]): Highlight[] {
 
   return clusters
     .map((c) => ({ article: c.lead, sources: c.sources.size }))
+    // Sólo lo que se repite: cubierto por 2 o más medios distintos.
+    .filter((h) => h.sources > 1)
     .sort(
       (x, y) =>
         y.sources - x.sources || y.article.publishedAt - x.article.publishedAt,
     );
 }
+
