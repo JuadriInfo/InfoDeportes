@@ -82,6 +82,15 @@ function ContactPage() {
           Cuéntanos qué mejorarías, qué fuente echas en falta o qué no te funciona. Te
           responderemos al correo que nos indiques.
         </p>
+        <p className="mt-3 rounded-2xl border border-border bg-card p-3 text-sm">
+          También puedes escribirnos directamente a:{" "}
+          <a
+            href="mailto:appinfofiltro@gmail.com"
+            className="font-semibold text-accent-brand underline underline-offset-2"
+          >
+            appinfofiltro@gmail.com
+          </a>
+        </p>
 
         {sent ? (
           <div className="mt-6 rounded-2xl border border-accent-brand/40 bg-card p-6 text-center">
