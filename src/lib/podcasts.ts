@@ -174,6 +174,13 @@ export const PODCASTS: Podcast[] = [
     feed: "https://www.ondacero.es/rss/podcast/mount/ATRESMEDIA_MAS_DE_UNO_P/fastly",
   },
   {
+    id: "ondacero-julia-en-la-onda",
+    name: "Julia en la Onda",
+    publisher: "Onda Cero · Julia Otero",
+    category: "Radio",
+    feed: "https://www.ondacero.es/rss/podcast/mount/ATRESMEDIA_JULIA_EN_LA_ONDA_P/fastly",
+  },
+  {
     id: "ondacero-la-brujula",
     name: "La Brújula",
     publisher: "Onda Cero",
