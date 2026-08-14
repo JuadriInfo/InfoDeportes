@@ -48,6 +48,8 @@ import { useCriticalAlerts } from "@/lib/alerts";
 import { useAppSettings } from "@/lib/settings";
 import { useScrollMemory } from "@/lib/scroll-memory";
 import { Input } from "@/components/ui/input";
+import { shareContent } from "@/lib/share";
+
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
