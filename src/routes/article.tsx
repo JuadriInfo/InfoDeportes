@@ -39,11 +39,9 @@ function ArticlePage() {
   });
 
   const share = async () => {
-    try {
-      if (navigator.share) await navigator.share({ url, title: document.title });
-      else await navigator.clipboard.writeText(url);
-    } catch {}
+    await shareContent({ url, title: typeof document !== "undefined" ? document.title : undefined });
   };
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
