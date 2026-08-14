@@ -6,6 +6,8 @@ import { z } from "zod";
 import { ArrowLeft, ExternalLink, Share2 } from "lucide-react";
 import { getReadable } from "@/lib/feeds.functions";
 import { findSource } from "@/lib/news";
+import { shareContent } from "@/lib/share";
+
 
 const searchSchema = z.object({
   url: z.string().url(),
@@ -39,11 +41,9 @@ function ArticlePage() {
   });
 
   const share = async () => {
-    try {
-      if (navigator.share) await navigator.share({ url, title: document.title });
-      else await navigator.clipboard.writeText(url);
-    } catch {}
+    await shareContent({ url, title: typeof document !== "undefined" ? document.title : undefined });
   };
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">

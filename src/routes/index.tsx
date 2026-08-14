@@ -48,6 +48,8 @@ import { useCriticalAlerts } from "@/lib/alerts";
 import { useAppSettings } from "@/lib/settings";
 import { useScrollMemory } from "@/lib/scroll-memory";
 import { Input } from "@/components/ui/input";
+import { shareContent } from "@/lib/share";
+
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -408,18 +410,13 @@ function ArticleCard({
   const showImage = hasImage && !imgFailed;
 
   const share = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: article.title,
-          text: article.summary,
-          url: article.url,
-        });
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(article.url);
-      }
-    } catch {}
+    await shareContent({
+      title: article.title,
+      text: article.summary,
+      url: article.url,
+    });
   };
+
 
   return (
     <li className="group overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-accent-brand/40">
