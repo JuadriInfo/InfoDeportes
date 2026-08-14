@@ -72,6 +72,8 @@ export const SOURCES: Source[] = [
   { id: "agenciabrasil", name: "Agencia Brasil", category: "Agencias", feed: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", site: "https://agenciabrasil.ebc.com.br", lang: "pt" },
   { id: "reuters", name: "Reuters", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Areuters.com+when%3A1d&hl=es&gl=ES&ceid=ES%3Aes", site: "https://www.reuters.com", lang: "en", todayOnly: true },
   { id: "efe", name: "Agencia EFE", category: "Agencias", feed: "https://news.google.com/rss/search?q=site%3Aefe.com&hl=es&gl=ES&ceid=ES%3Aes", site: "https://efe.com" },
+  { id: "anadolu", name: "Anadolu Agency", category: "Agencias", feed: "https://www.aa.com.tr/es/rss/default?cat=guncel", site: "https://www.aa.com.tr/es" },
+  { id: "prensalatina", name: "Prensa Latina", category: "Agencias", feed: "https://www.prensa-latina.cu/feed/", site: "https://www.prensa-latina.cu" },
 
 
   // Verificación / Fact-checking
