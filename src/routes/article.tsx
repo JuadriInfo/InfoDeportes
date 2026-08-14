@@ -6,6 +6,8 @@ import { z } from "zod";
 import { ArrowLeft, ExternalLink, Share2 } from "lucide-react";
 import { getReadable } from "@/lib/feeds.functions";
 import { findSource } from "@/lib/news";
+import { shareContent } from "@/lib/share";
+
 
 const searchSchema = z.object({
   url: z.string().url(),
