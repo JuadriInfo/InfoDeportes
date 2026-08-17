@@ -256,15 +256,27 @@ export function extractItems(sourceId: string, xml: string): Article[] {
       continue;
     }
   }
-  // Respaldo (punto 2): si el feed no marca portada de ninguna forma, se toma
-  // como principal la noticia más reciente de esta ronda.
+  // Respaldo (punto 2): si el feed no marca portada de ninguna forma, se toman
+  // como principales las 5 primeras posiciones del feed (prioridad editorial).
+  // La deduplicación por URL frente a rondas anteriores se hace en la ingesta.
   if (out.length > 0 && !out.some((a) => a.featured)) {
-    let best = out[0]!;
-    for (const a of out) if (a.publishedAt > best.publishedAt) best = a;
-    best.featured = true;
+    for (const a of out.slice(0, 5)) a.featured = true;
+
+    // Aviso: si el orden del feed coincide exactamente con el cronológico, ese
+    // medio no aporta criterio editorial y su respaldo equivale a "más reciente".
+    const top = out.slice(0, 5);
+    const chronological = top.every(
+      (a, i) => i === 0 || top[i - 1]!.publishedAt >= a.publishedAt,
+    );
+    if (chronological && top.length >= 3) {
+      console.info(
+        `[InfoFiltro] "${sourceId}": feed puramente cronológico (sin orden editorial).`,
+      );
+    }
   }
   return out;
 }
+
 
 export type Strategy =
   | "direct"
