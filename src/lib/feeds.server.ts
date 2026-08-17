@@ -231,11 +231,19 @@ export function extractItems(sourceId: string, xml: string): Article[] {
         publishedAt,
         url,
         image,
+        featured: isFeaturedItem(it, idx),
       });
     } catch {
       // Ítem corrupto: se ignora sin romper el resto del feed.
       continue;
     }
+  }
+  // Respaldo (punto 2): si el feed no marca portada de ninguna forma, se toma
+  // como principal la noticia más reciente de esta ronda.
+  if (out.length > 0 && !out.some((a) => a.featured)) {
+    let best = out[0]!;
+    for (const a of out) if (a.publishedAt > best.publishedAt) best = a;
+    best.featured = true;
   }
   return out;
 }
