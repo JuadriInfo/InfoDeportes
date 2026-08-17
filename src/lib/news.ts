@@ -110,6 +110,8 @@ export interface Article {
   publishedAt: number;
   url: string;
   image?: string;
+  /** Portada/principal del medio en la ronda de ingesta en la que se capturó. */
+  featured?: boolean;
 }
 
 export function timeAgo(ts: number): string {
