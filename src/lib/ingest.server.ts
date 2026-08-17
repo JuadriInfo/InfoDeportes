@@ -178,6 +178,12 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
         unique.map((r) => r.url),
       );
     const known = new Set((existing ?? []).map((r) => String(r.url)));
+    // Si una noticia ya guardada pasa ahora a ser la principal del medio, se
+    // marca como destacada (los destacados se acumulan, nunca se borran).
+    const promote = unique.filter((r) => known.has(r.url) && r.featured).map((r) => r.url);
+    if (promote.length > 0) {
+      await supabaseAdmin.from("articles").update({ featured: true }).in("url", promote);
+    }
     unique = unique.filter((r) => !known.has(r.url));
 
     if (unique.length > 0) {
