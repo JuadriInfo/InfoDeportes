@@ -63,6 +63,7 @@ export const getArticles = createServerFn({ method: "GET" })
         publishedAt: new Date(String(r.published_at)).getTime(),
         url: String(r.url),
         image: upgradeImage((r.image as string | null) ?? undefined),
+        featured: Boolean((r as Record<string, unknown>)["featured"]),
       }))
       // Orden cronológico estricto global: sin bloques por periódico.
       .sort((a, b) => b.publishedAt - a.publishedAt);

@@ -37,6 +37,19 @@ export interface Highlight {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Destacados acumulados: todas las noticias marcadas como principales/portada
+// de cada medio en cualquier ronda de ingesta de las últimas 24 horas.
+// No depende de coincidencias entre medios: la lista crece a lo largo del día
+// y sólo se retira lo que supera las 24 h.
+export function pickFeatured(articles: Article[]): Article[] {
+  const since = Date.now() - DAY_MS;
+  const seen = new Set<string>();
+  return articles
+    .filter((a) => a.featured && a.publishedAt >= since)
+    .filter((a) => (seen.has(a.url) ? false : (seen.add(a.url), true)))
+    .sort((a, b) => b.publishedAt - a.publishedAt);
+}
+
 export function rankByConsensus(articles: Article[]): Highlight[] {
   // Ventana estricta: sólo lo publicado en las últimas 24 horas.
   const since = Date.now() - DAY_MS;

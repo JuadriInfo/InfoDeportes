@@ -39,7 +39,7 @@ import { fetchWeather, cachedWeather, type Weather } from "@/lib/weather";
 import { AppMenu } from "@/components/app-menu";
 import { WeatherWidget } from "@/components/weather-widget";
 import { NativeAdCard, NATIVE_AD_EVERY } from "@/components/native-ad";
-import { rankByConsensus } from "@/lib/highlights";
+import { pickFeatured } from "@/lib/highlights";
 
 import { SecretAdmin, SECRET_PHRASE } from "@/components/secret-admin";
 import { useTranslatedArticles } from "@/lib/translate";
@@ -235,9 +235,9 @@ function InfoFiltro() {
       })
       // Mezcla total de medios, orden estricto por fecha real (más reciente primero).
       .sort((a, b) => b.publishedAt - a.publishedAt);
-    // Destacados: una entrada por noticia, ordenadas por número de periódicos
-    // seleccionados que la publican (mayor consenso primero).
-    return highlights ? rankByConsensus(filtered).map((h) => h.article) : filtered;
+    // Destacados: portada/principal de cada medio en cada ronda de ingesta,
+    // acumuladas durante las últimas 24 h y ordenadas por fecha.
+    return highlights ? pickFeatured(filtered) : filtered;
   }, [articles, activeSource, query, customName, selected, highlights]);
 
 
