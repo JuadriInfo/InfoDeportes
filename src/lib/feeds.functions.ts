@@ -35,7 +35,7 @@ export const getArticles = createServerFn({ method: "GET" })
     const read = async () =>
       supabase
         .from("articles")
-        .select("id, source_id, title, summary, url, image, published_at")
+        .select("id, source_id, title, summary, url, image, featured, published_at")
         .in("source_id", valid)
         .order("published_at", { ascending: false })
         .limit(400);
