@@ -163,6 +163,7 @@ export async function ingestSource(sourceId: string, force = false): Promise<Ing
         summary: a.summary,
         url: a.url,
         image: a.image ?? null,
+        featured: a.featured ?? false,
         published_at: new Date(a.publishedAt).toISOString(),
       }));
     // Deduplicado 1: por URL dentro del propio lote.
