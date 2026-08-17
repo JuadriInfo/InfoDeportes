@@ -183,6 +183,24 @@ export function isJunkItem(title: string, url: string): boolean {
   return false;
 }
 
+// Marcas explícitas de portada/principal que algunos medios incluyen en su RSS
+// (categorías, etiquetas o atributos). Si no existen, se aplica el respaldo.
+const FEATURED_TAG =
+  /^(portada|destacad[oa]s?|principal(es)?|apertura|featured|top\s?stor(y|ies)|home|primera)$/i;
+
+function isFeaturedItem(it: any, idx: number): boolean {
+  const tags: string[] = [];
+  for (const key of ["category", "categories", "tag", "dc:subject", "media:keywords"]) {
+    for (const c of asArray(it?.[key])) tags.push(stripHtml(textOf(c)));
+  }
+  if (tags.some((t) => FEATURED_TAG.test(t.trim()))) return true;
+  const flag = String(it?.["@_featured"] ?? it?.["@_type"] ?? it?.["@_class"] ?? "");
+  if (/portada|featured|destacad/i.test(flag)) return true;
+  // Algunos feeds ordenan por relevancia y marcan la apertura con "sticky".
+  if (idx === 0 && /true|yes|1/i.test(String(it?.["@_sticky"] ?? ""))) return true;
+  return false;
+}
+
 export function extractItems(sourceId: string, xml: string): Article[] {
   const doc = parser.parse(xml) as Record<string, any>;
   const items: any[] = [];
